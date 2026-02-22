@@ -224,6 +224,14 @@ const unblockUser = async (id: string) => {
     return user;
 };
 
+const deleteMyAccount = async (id: string) => {
+  const user = await User.findByIdAndUpdate(id, { isDeleted: true }, { new: true });
+  if (!user) {
+    throw new AppError(httpStatus.NOT_FOUND, 'User not found');
+  }
+  return user;
+};
+
 
 export const UserServices = {
     getAllUsers,
@@ -237,6 +245,7 @@ export const UserServices = {
     unblockUser,
     forgotPassword,
     verifyOtp,
-    resetPassword
+    resetPassword,
+    deleteMyAccount
 
 }

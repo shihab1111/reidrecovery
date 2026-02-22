@@ -28,7 +28,10 @@ router.post("/reset-password", UserControllers.resetPassword);
 
 router.get("/all-users", UserControllers.getAllUsers)
 router.get('/:id', UserControllers.getUserById)
-router.delete('/:id', UserControllers.deleteUser)
+
+router.delete('/delete',checkAuth(Role.DRIVER), UserControllers.deleteMyAccount)
+
+
 
 router.patch(
   "/updateUsers",
@@ -38,7 +41,7 @@ router.patch(
     return UserControllers.updateUser(req, res, next);
   }
 );
-
+router.delete('/admin/:id', checkAuth(Role.ADMIN), UserControllers.deleteUser)
 router.patch(
   "/:id",
   fileUploader.upload.single('file'),

@@ -30,6 +30,7 @@ const UserSchema: Schema<IUser> = new Schema(
       default: [],
     },
     reciveNotifications: { type: Boolean, default: true },
+    newLoadAlerts:{ type: Boolean, default: true },
     auth_providers: [
       {
         provider: {

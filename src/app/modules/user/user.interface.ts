@@ -34,6 +34,7 @@ export interface IUser {
   isActive?: IsActive;
   isVerified?: boolean;
   isblocked?: boolean;
+  newLoadAlerts?: boolean;
   role: Role;
   fcmToken?: string;
   fcmTokens?: string[];

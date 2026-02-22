@@ -181,6 +181,20 @@ const updateUserById = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+const deleteMyAccount = catchAsync(async (req: Request, res: Response) => {
+  const id = (req.user as any)?.id;
+  console.log("User ID from token: show this meassage", id);
+
+  const result = await UserServices.deleteMyAccount(id);
+
+  sendResponse(res, {
+    success: true,
+    statusCode: httpStatus.OK,
+    message: "Account deleted successfully",
+    data: result,
+  });
+});
+
 export const UserControllers = {
   getAllUsers,
   createDriver,
@@ -191,8 +205,8 @@ export const UserControllers = {
   deleteUser,
   forgotPassword,
   verifyOtp,
-  resetPassword
-
+  resetPassword ,
+  deleteMyAccount
 
 
 }
