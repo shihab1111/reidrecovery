@@ -20,8 +20,8 @@ const createDriver = async (payload: Partial<IUser>) => {
     }
 
     const isUserExist = await User.findOne({ email });
-
-    if (isUserExist && !isUserExist.isDeleted) {
+    
+    if (isUserExist ) {
         throw new AppError(httpStatus.BAD_REQUEST, "User already exists");
     }
 
@@ -228,7 +228,7 @@ const unblockUser = async (id: string) => {
 };
 
 const deleteMyAccount = async (id: string) => {
-    const user = await User.findByIdAndUpdate(id, { isDeleted: true }, { new: true });
+    const user = await User.deleteOne({ _id: id });
     if (!user) {
         throw new AppError(httpStatus.NOT_FOUND, 'User not found');
     }
