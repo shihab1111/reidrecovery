@@ -21,7 +21,7 @@ const createDriver = async (payload: Partial<IUser>) => {
 
     const isUserExist = await User.findOne({ email });
 
-    if (isUserExist) {
+    if (isUserExist && !isUserExist.isDeleted) {
         throw new AppError(httpStatus.BAD_REQUEST, "User already exists");
     }
 
@@ -136,22 +136,18 @@ interface UserFilters {
 const getAllUsers = async (filters?: UserFilters) => {
     const query: any = { isDeleted: { $ne: true } };
 
-    // Filter by role (e.g., only ADMIN users)
     if (filters?.role) {
         query.role = filters.role;
     }
 
-    // Filter by email (partial match, case-insensitive)
     if (filters?.email) {
         query.email = { $regex: filters.email, $options: 'i' };
     }
 
-    // Filter by contact number (partial match)
     if (filters?.contactNumber) {
         query.phone = { $regex: filters.contactNumber, $options: 'i' };
     }
 
-    // General search term (searches across name, email, phone)
     if (filters?.searchTerm) {
         query.$or = [
             { name: { $regex: filters.searchTerm, $options: 'i' } },
@@ -163,25 +159,32 @@ const getAllUsers = async (filters?: UserFilters) => {
     const users = await User.find(query).lean();
     const totalUsers = await User.countDocuments(query);
 
-    // Get the user IDs to filter trucks
     const userIds = users.map(user => user._id);
 
-    // Aggregate to count trucks (tickets) per driver
+
     const ticketCounts = await Truck.aggregate([
         { $match: { driver: { $in: userIds } } },
         { $group: { _id: "$driver", count: { $sum: 1 } } }
     ]);
 
-    // Create a map for quick lookup: { userId: count }
     const ticketCountMap = ticketCounts.reduce((acc, curr) => {
         acc[curr._id.toString()] = curr.count;
         return acc;
     }, {} as Record<string, number>);
+    const yardageCounts = await Truck.aggregate([
+        { $match: { driver: { $in: userIds } } },
+        { $group: { _id: "$driver", totalYardage: { $sum: "$yardage" } } }
+    ]);
 
-    // Merge ticket count into user objects
+    const yardageCountMap = yardageCounts.reduce((acc, curr) => {
+        acc[curr._id.toString()] = curr.totalYardage;
+        return acc;
+    }, {} as Record<string, number>);
+
     const data = users.map(user => ({
         ...user,
-        totalTickets: ticketCountMap[user._id.toString()] || 0
+        totalTickets: ticketCountMap[user._id.toString()] || 0,
+        totalYardage: yardageCountMap[user._id.toString()] || 0
     }));
 
     return {
@@ -225,11 +228,11 @@ const unblockUser = async (id: string) => {
 };
 
 const deleteMyAccount = async (id: string) => {
-  const user = await User.findByIdAndUpdate(id, { isDeleted: true }, { new: true });
-  if (!user) {
-    throw new AppError(httpStatus.NOT_FOUND, 'User not found');
-  }
-  return user;
+    const user = await User.findByIdAndUpdate(id, { isDeleted: true }, { new: true });
+    if (!user) {
+        throw new AppError(httpStatus.NOT_FOUND, 'User not found');
+    }
+    return user;
 };
 
 

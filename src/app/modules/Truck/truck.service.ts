@@ -15,10 +15,10 @@ const TRUCK_IMAGES = [
 
 const createTruck = async (payload: ITruck, driverId: string) => {
   const { ticket, date: dateString, truckNo, yardage } = payload;
-  //  const yardageNum = Number(yardage);
-  //  if (isNaN(yardageNum)) {
-  //    throw new AppError(httpStatus.BAD_REQUEST, "Yardage must be a number");
-  //  }
+  const yardageNum = Number(yardage);
+  if (isNaN(yardageNum)) {
+    throw new AppError(httpStatus.BAD_REQUEST, "Yardage must be a number");
+  }
 
   // Convert frontend date string to JS Date
   const parsedDate = new Date(dateString);
@@ -31,7 +31,7 @@ const createTruck = async (payload: ITruck, driverId: string) => {
     ticket,
     date: dateString,
     truckNo,
-    yardage,
+    yardage: yardageNum,
     photo,
     driver: driverId
   });
@@ -72,7 +72,19 @@ const getTruck = async (id: string) => {
   return truck;
 };
 
+const getadminAllTrucks = async () => {
+  const trucks = await Truck.find()
+    .populate({ path: "driver", select: "name" });
 
+  const total = await Truck.countDocuments();
+
+  return {
+    data: trucks,
+    meta: {
+      total,
+    },
+  };
+}
 const getAllTrucks = async (filters: {
   ticket?: string;
   date?: string;
@@ -127,11 +139,11 @@ const getAllTrucks = async (filters: {
   };
 };
 
-const getUserAllTrucks = async (  filters: { ticket?: string; date?: string },userId: string) => {
+const getUserAllTrucks = async (filters: { ticket?: string; date?: string }, userId: string) => {
   const { ticket, date } = filters;
 
   const query: any = {
-    driver: userId, 
+    driver: userId,
   };
 
   if (ticket) {
@@ -208,9 +220,10 @@ export const TruckService = {
   createTruck,
   updateTruck,
   getTruck,
- getAllTrucks,
+  getAllTrucks,
   getUserAllTrucks,
   deleteTruck,
   // createTruckFromImage,
   getTicketsByDriver,
+  getadminAllTrucks
 };

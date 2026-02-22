@@ -8,6 +8,7 @@ const router = Router();
 router.post("/me", AuthControllers.getMe);
 router.post("/login", AuthControllers.credentialsLogin);
 router.post("/logout", AuthControllers.logout);
+router.post("/refresh-token", AuthControllers.refreshToken);
 
 // Social Login Routes
 router.get("/google", AuthControllers.googleLogin);

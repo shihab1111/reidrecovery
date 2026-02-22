@@ -136,12 +136,31 @@ const googleCallback = catchAsync(async (req: Request, res: Response) => {
 });
 
 
+// --------------------
+// Refresh Token
+// --------------------
+const refreshToken = catchAsync(async (req: Request, res: Response) => {
+  const { refreshToken: token } = req.cookies;
+
+  const result = await AuthServices.getNewAccessToken(token);
+
+  setAuthCookie(res, { accessToken: result.accessToken });
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Access token refreshed successfully",
+    data: result,
+  });
+});
+
 export const AuthControllers = {
   credentialsLogin,
   logout,
   getMe,
   googleLogin,
-  googleCallback
+  googleCallback,
+  refreshToken,
   // appleLogin,
   // socialLoginCallback,
 };

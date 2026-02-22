@@ -69,6 +69,20 @@ const getUserAllTrucks = catchAsync(async (req: Request, res: Response, next: Ne
     meta: result.meta,
   });
 });
+const getadminAllTrucks = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
+
+
+
+  const result = await TruckService.getadminAllTrucks();
+
+  sendResponse(res, {
+    success: true,
+    statusCode: httpStatus.OK,
+    message: "All trucks retrieved successfully",
+    data: result.data,
+    meta: result.meta,
+  });
+});
 
 const deleteTruck = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
   const { id } = req.params;
@@ -117,4 +131,5 @@ export const TruckController = {
   getUserAllTrucks,
   // createTruckFromImage,
   getMyTickets,
+  getadminAllTrucks
 };

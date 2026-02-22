@@ -43,8 +43,9 @@ router.patch(
 );
 router.delete('/admin/:id', checkAuth(Role.ADMIN), UserControllers.deleteUser)
 router.patch(
-  "/:id",
+  "/admin/:id",
   fileUploader.upload.single('file'),
+  checkAuth(Role.ADMIN),
   (req: Request, res: Response, next: NextFunction) => {
     return UserControllers.updateUserById(req, res, next);
   }
