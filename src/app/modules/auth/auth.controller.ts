@@ -9,6 +9,7 @@ import { AuthServices } from "./auth.service";
 import { User } from "../user/user.model";
 import bcrypt from "bcrypt";
 import passport from "passport";
+import { envVars } from "../../config/env";
 
 
 function sanitizeRedirect(input: unknown) {
@@ -110,9 +111,15 @@ const getMe = catchAsync(async (req: Request, res: Response) => {
 // --------------------
 // Social Login
 // --------------------
-const googleLogin = passport.authenticate("google", {
-  scope: ["profile", "email"],
-  session: false,
+const googleLogin = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
+  const platform = req.query.platform as string;
+  const state = encodeState({ platform }); // encodes {platform: "mobile"}
+
+  passport.authenticate("google", {
+    scope: ["profile", "email"],
+    session: false,
+    state,
+  })(req, res, next);
 });
 
 const googleCallback = catchAsync(async (req: Request, res: Response) => {
@@ -128,8 +135,15 @@ const googleCallback = catchAsync(async (req: Request, res: Response) => {
   const decoded = decodeState(req.query.state as string);
   const redirect = sanitizeRedirect(decoded?.redirect);
 
-  // ✅ Web: redirect to FE success page (cookie already set)
-  // You can read /me on frontend.
+  const isMobile = decoded?.platform === "mobile";
+
+  if (isMobile) {
+    
+    return res.redirect(
+      `reid-recovery://auth/callback?token=${userTokens.accessToken}&userId=${user._id}`
+    );
+  }
+
   res.redirect(
     `${redirect}?token=${userTokens.accessToken}&userId=${user._id}`,
   );
@@ -154,6 +168,29 @@ const refreshToken = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+const appleStart = catchAsync(
+  async (req: Request, res: Response, next: NextFunction) => {
+    const redirect = sanitizeRedirect(req.query.redirect);
+    passport.authenticate("apple", {
+      session: false,
+      scope: ["name", "email"],
+      state: redirect, // comes back as req.query.state
+    })(req, res, next);
+  },
+);
+
+const appleCallback = catchAsync(async (req: Request, res: Response) => {
+  const user = req.user as any;
+  if (!user?._id)
+    throw new AppError(StatusCodes.FORBIDDEN, "Apple login failed");
+
+  const tokens = await createUserTokens(user);
+  setAuthCookie(res, tokens);
+
+  const redirect = sanitizeRedirect(req.query.state);
+  res.redirect(`${envVars.FRONTEND_URL}${redirect}`);
+
+});
 export const AuthControllers = {
   credentialsLogin,
   logout,
@@ -161,6 +198,6 @@ export const AuthControllers = {
   googleLogin,
   googleCallback,
   refreshToken,
-  // appleLogin,
-  // socialLoginCallback,
+  appleStart,
+  appleCallback,
 };

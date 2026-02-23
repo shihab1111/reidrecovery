@@ -2,9 +2,7 @@ import { Request, Response } from "express";
 import { DashboardService } from "./dashboard.service";
 import ExcelJS from "exceljs";
 
-/**
- * ✅ Reusable: Apply header style to any sheet that uses `sheet.columns = [...]`
- */
+
 const applyHeaderStyle = (sheet: ExcelJS.Worksheet) => {
   const headerRow = sheet.getRow(1);
   headerRow.height = 20;
@@ -13,7 +11,6 @@ const applyHeaderStyle = (sheet: ExcelJS.Worksheet) => {
     cell.font = { bold: true, color: { argb: "FF000000" } };
     cell.alignment = { vertical: "middle", horizontal: "center" };
 
-    // ✅ Light green header background
     cell.fill = {
       type: "pattern",
       pattern: "solid",
@@ -28,16 +25,13 @@ const applyHeaderStyle = (sheet: ExcelJS.Worksheet) => {
     };
   });
 
-  // ✅ Important: Commit row so styles persist
+
   headerRow.commit();
 
-  // ✅ Optional: Freeze header row
   sheet.views = [{ state: "frozen", ySplit: 1 }];
 };
 
-/**
- * ✅ Optional: Style a title row (useful for Summary sheet)
- */
+
 const applyTitleRow = (sheet: ExcelJS.Worksheet, title: string) => {
   sheet.insertRow(1, [title]);
   sheet.mergeCells("A1:B1");
@@ -57,9 +51,7 @@ const applyTitleRow = (sheet: ExcelJS.Worksheet, title: string) => {
   row.commit();
 };
 
-/**
- * ✅ (Optional) Style all data rows - nice readable look
- */
+
 const applyDataBorders = (sheet: ExcelJS.Worksheet) => {
   sheet.eachRow({ includeEmpty: false }, (row, rowNumber) => {
     if (rowNumber === 1) return; // skip header

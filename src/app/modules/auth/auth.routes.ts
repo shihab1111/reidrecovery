@@ -20,7 +20,21 @@ router.get(
   }),
   AuthControllers.googleCallback,
 );
+router.get(
+  "/apple",
+  AuthControllers.appleStart, // builds state + calls passport.authenticate
+);
 
+// Apple OAuth callback
+
+router.post(
+  "/apple/callback",
+  passport.authenticate("apple", {
+    session: false,
+    failureRedirect: `${envVars.FRONTEND_URL}/login?error=apple_auth_failed`,
+  }),
+  AuthControllers.appleCallback,
+);
 
 // router.get("/apple", AuthControllers.appleLogin);
 // Apple callback is usually a POST request

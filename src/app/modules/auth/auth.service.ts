@@ -38,15 +38,16 @@ const getMe = async (cookies: any) => {
     throw new Error("User not found");
   }
 
-  const { _id, email: userEmail, role, picture = null,phone = null,address = null, } = user;
-
+  const { _id, email: userEmail, role, picture = null, } = user;
+console.log(user)
   return {
     id: _id,
+    name: user.name,
     email: userEmail,
-    role,
+    role:role,
     picture,
-    phone,
-    address,
+    phone:user.phone,
+    address:user.address,
     
   };
 };
