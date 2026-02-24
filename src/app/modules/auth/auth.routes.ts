@@ -5,7 +5,7 @@ import { envVars } from "../../config/env";
 
 
 const router = Router();
-router.post("/me", AuthControllers.getMe);
+router.get("/me", AuthControllers.getMe);
 router.post("/login", AuthControllers.credentialsLogin);
 router.post("/logout", AuthControllers.logout);
 router.post("/refresh-token", AuthControllers.refreshToken);

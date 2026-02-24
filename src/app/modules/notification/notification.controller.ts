@@ -6,7 +6,7 @@ import { catchAsync } from "../../utils/catchAsync";
 import { sendResponse } from "../../utils/sendResponse";
 
 const myNotifications = catchAsync(async (req: Request, res: Response) => {
-  const { userId } = req.user as JwtPayload;
+  const userId = (req.user as any)?.id;
   const result = await NotificationService.getMyNotifications(userId, req.query as any);
 
   sendResponse(res, {

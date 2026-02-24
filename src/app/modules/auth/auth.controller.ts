@@ -96,9 +96,31 @@ const logout = catchAsync(async (req: Request, res: Response, next: NextFunction
 // --------------------
 // Get Logged-in User
 // --------------------
+// auth.controller.ts
+
 const getMe = catchAsync(async (req: Request, res: Response) => {
-  const userSession = req.cookies;
-  const result = await AuthServices.getMe(userSession);
+  let accessToken: string | undefined;
+
+  // 1️⃣ Check Authorization Header
+  if (
+    req.headers.authorization &&
+    req.headers.authorization.startsWith("Bearer ")
+  ) {
+    accessToken = req.headers.authorization.split(" ")[1];
+  }
+
+  // 2️⃣ If not in header, check cookies
+  if (!accessToken && req.cookies?.accessToken) {
+    accessToken = req.cookies.accessToken;
+  }
+
+  // 3️⃣ If still missing
+  if (!accessToken) {
+    throw new AppError(403, "No token received");
+  }
+
+  // ✅ Pass token directly to service
+  const result = await AuthServices.getMe(accessToken);
 
   sendResponse(res, {
     statusCode: httpStatus.OK,
@@ -107,7 +129,6 @@ const getMe = catchAsync(async (req: Request, res: Response) => {
     data: result,
   });
 });
-
 // --------------------
 // Social Login
 // --------------------
@@ -140,7 +161,7 @@ const googleCallback = catchAsync(async (req: Request, res: Response) => {
   if (isMobile) {
     
     return res.redirect(
-      `reid-recovery://auth/callback?token=${userTokens.accessToken}&userId=${user._id}`
+      `reidrecovery://auth/callback?token=${userTokens.accessToken}&userId=${user._id}`
     );
   }
 
@@ -171,10 +192,11 @@ const refreshToken = catchAsync(async (req: Request, res: Response) => {
 const appleStart = catchAsync(
   async (req: Request, res: Response, next: NextFunction) => {
     const redirect = sanitizeRedirect(req.query.redirect);
+    const state = encodeState({ redirect });
     passport.authenticate("apple", {
       session: false,
       scope: ["name", "email"],
-      state: redirect, // comes back as req.query.state
+      state, 
     })(req, res, next);
   },
 );
@@ -187,10 +209,28 @@ const appleCallback = catchAsync(async (req: Request, res: Response) => {
   const tokens = await createUserTokens(user);
   setAuthCookie(res, tokens);
 
-  const redirect = sanitizeRedirect(req.query.state);
-  res.redirect(`${envVars.FRONTEND_URL}${redirect}`);
+  const rawState = req.body?.state ?? req.query?.state;
+  const stateString =
+    typeof rawState === "string"
+      ? rawState
+      : Array.isArray(rawState) && typeof rawState[0] === "string"
+        ? rawState[0]
+        : undefined;
 
+  const decoded = decodeState(stateString);
+
+  let redirect = decoded?.redirect;
+
+  if (!redirect || !redirect.startsWith("epicnz://")) {
+    redirect = "reidrecovery://callback";
+  }
+
+  const redirectUri = `${redirect}?token=${tokens.accessToken}&userId=${user._id}`;
+
+  res.redirect(redirectUri);
 });
+
+
 export const AuthControllers = {
   credentialsLogin,
   logout,

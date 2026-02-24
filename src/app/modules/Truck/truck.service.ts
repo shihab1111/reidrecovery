@@ -6,6 +6,7 @@ import { parseTruckFromOcrText } from "./truck.parser";
 import { NotificationType } from "../notification/notification.interface";
 import { Notification } from "../notification/notification.model";
 import mongoose from "mongoose";
+import { NotificationService } from "../notification/notification.service";
 
 const TRUCK_IMAGES = [
   "https://drive.google.com/uc?export=view&id=1UoqoKpRa3bogs88HB3rIl0BmfdVoUT8g",
@@ -37,17 +38,17 @@ const createTruck = async (payload: ITruck, driverId: string) => {
   });
 
 
-  const Notificationpayload = {
-    user: truck.driver, // ID of the user receiving the notification
-    type: NotificationType.SYSTEM, // Type of notification from your enum
-    title: "New Ticket Added!",       // Notification title
-    body: "A user just scanned a new ticket.", // Notification body
-    receiverIds: [truck.driver],
+  // const Notificationpayload = {
+  //   user: truck.driver, // ID of the user receiving the notification
+  //   type: NotificationType.SYSTEM, // Type of notification from your enum
+  //   title: "New Ticket Added!",       // Notification title
+  //   body: "A user just scanned a new ticket.", // Notification body
+  //   receiverIds: [truck.driver],
 
-    isRead: false, // Defaults to false, optional
-  };
-  await Notification.create(Notificationpayload);
-
+  //   isRead: false, // Defaults to false, optional
+  // };
+  // await Notification.create(Notificationpayload);
+NotificationService.notifyAdminsTicketSubmitted(truck)
 
   return truck;
 };
@@ -72,16 +73,47 @@ const getTruck = async (id: string) => {
   return truck;
 };
 
-const getadminAllTrucks = async () => {
-  const trucks = await Truck.find()
-    .populate({ path: "driver", select: "name" });
 
-  const total = await Truck.countDocuments();
+ const getadminAllTrucks = async (filters: {
+  ticket?: string;
+  date?: string;
+  driverId?: string;
+  page?: number;
+  limit?: number;
+} = {}) => {
+  const { ticket, date, driverId, page = 1, limit = 10 } = filters;
+  const query: any = {};
+
+  if (ticket && ticket.trim() !== "") {
+    query.ticket = { $regex: ticket, $options: "i" };
+  }
+
+  if (date && date.trim() !== "") {
+    // Since date is stored as a string in the model, we filter by string match
+    // If it's stored as "YYYY-MM-DD", this will work for exact matches.
+    query.date = { $regex: date, $options: "i" };
+  }
+
+  if (driverId && mongoose.Types.ObjectId.isValid(driverId)) {
+    query.driver = driverId;
+  }
+
+  const skip = (page - 1) * limit;
+  const trucks = await Truck.find(query)
+    .populate({ path: "driver", select: "name email phone" })
+    .skip(skip)
+    .limit(limit)
+    .sort({ createdAt: -1 });
+
+  const total = await Truck.countDocuments(query);
 
   return {
     data: trucks,
     meta: {
       total,
+       page,
+      limit,
+      totalPages: Math.ceil(total / limit),
     },
   };
 }
@@ -139,12 +171,13 @@ const getAllTrucks = async (filters: {
   };
 };
 
-const getUserAllTrucks = async (filters: { ticket?: string; date?: string }, userId: string) => {
+const getUserAllTrucks = async (filters: { ticket?: string; date?: string },userId: string) => {
   const { ticket, date } = filters;
 
   const query: any = {
     driver: userId,
   };
+
 
   if (ticket) {
     query.ticket = { $regex: ticket, $options: "i" };
@@ -169,19 +202,88 @@ const getUserAllTrucks = async (filters: { ticket?: string; date?: string }, use
     };
   }
 
+  
   const trucks = await Truck.find(query)
-    .populate({ path: "driver", select: "name" });
+    .populate({ path: "driver", select: "name" })
+    .sort({ createdAt: -1 });
 
-  const total = await Truck.countDocuments(query);
+  const totalDocuments = await Truck.countDocuments(query);
+
+ 
+  //  Yardage Stats
+  
+
+  const now = new Date();
+
+  const startOfToday = new Date(now);
+  startOfToday.setHours(0, 0, 0, 0);
+
+  const endOfToday = new Date(now);
+  endOfToday.setHours(23, 59, 59, 999);
+
+  const startOfYesterday = new Date(now);
+  startOfYesterday.setDate(now.getDate() - 1);
+  startOfYesterday.setHours(0, 0, 0, 0);
+
+  const endOfYesterday = new Date(now);
+  endOfYesterday.setDate(now.getDate() - 1);
+  endOfYesterday.setHours(23, 59, 59, 999);
+
+  const stats = await Truck.aggregate([
+    { $match: { driver: new mongoose.Types.ObjectId(userId) } },
+    {
+      $facet: {
+        todayYardage: [
+          {
+            $match: {
+              createdAt: { $gte: startOfToday, $lte: endOfToday },
+            },
+          },
+          { $group: { _id: null, total: { $sum: "$yardage" } } },
+        ],
+        yesterdayYardage: [
+          {
+            $match: {
+              createdAt: { $gte: startOfYesterday, $lte: endOfYesterday },
+            },
+          },
+          { $group: { _id: null, total: { $sum: "$yardage" } } },
+        ],
+        totalYardage: [
+          { $group: { _id: null, total: { $sum: "$yardage" } } },
+        ],
+      },
+    },
+  ]);
+
+  const today = stats[0]?.todayYardage[0]?.total || 0;
+  const yesterday = stats[0]?.yesterdayYardage[0]?.total || 0;
+  const totalYardage = stats[0]?.totalYardage[0]?.total || 0;
+
+  let percentChange = 0;
+  let trend: "increment" | "decrement" | "stable" = "stable";
+
+  if (yesterday > 0) {
+    percentChange = ((today - yesterday) / yesterday) * 100;
+  } else if (today > 0) {
+    percentChange = 100;
+  }
+
+  if (percentChange > 0) trend = "increment";
+  else if (percentChange < 0) trend = "decrement";
 
   return {
     data: trucks,
     meta: {
-      total,
+      totalDocuments,      
+      todayYardage: today,
+      yesterdayYardage: yesterday,
+      totalYardage,        
+      percentChange: Number(percentChange.toFixed(2)),
+      trend,
     },
   };
 };
-
 const deleteTruck = async (id: string) => {
   const truck = await Truck.findByIdAndDelete(id);
 
@@ -190,6 +292,74 @@ const deleteTruck = async (id: string) => {
   }
 
   return truck;
+};
+const getDriverYardageStats = async (driverId: string) => {
+  const now = new Date();
+
+  const startOfToday = new Date(now);
+  startOfToday.setHours(0, 0, 0, 0);
+
+  const endOfToday = new Date(now);
+  endOfToday.setHours(23, 59, 59, 999);
+
+  const startOfYesterday = new Date(now);
+  startOfYesterday.setDate(now.getDate() - 1);
+  startOfYesterday.setHours(0, 0, 0, 0);
+
+  const endOfYesterday = new Date(now);
+  endOfYesterday.setDate(now.getDate() - 1);
+  endOfYesterday.setHours(23, 59, 59, 999);
+
+  const stats = await Truck.aggregate([
+    { $match: { driver: new mongoose.Types.ObjectId(driverId) } },
+    {
+      $facet: {
+        todayYardage: [
+          {
+            $match: {
+              createdAt: { $gte: startOfToday, $lte: endOfToday }
+            }
+          },
+          { $group: { _id: null, total: { $sum: "$yardage" } } }
+        ],
+        yesterdayYardage: [
+          {
+            $match: {
+              createdAt: { $gte: startOfYesterday, $lte: endOfYesterday }
+            }
+          },
+          { $group: { _id: null, total: { $sum: "$yardage" } } }
+        ],
+        totalYardage: [
+          { $group: { _id: null, total: { $sum: "$yardage" } } }
+        ]
+      }
+    }
+  ]);
+
+  const today = stats[0]?.todayYardage[0]?.total || 0;
+  const yesterday = stats[0]?.yesterdayYardage[0]?.total || 0;
+  const total = stats[0]?.totalYardage[0]?.total || 0;
+
+  let percentChange = 0;
+  let trend: "increment" | "decrement" | "stable" = "stable";
+
+  if (yesterday > 0) {
+    percentChange = ((today - yesterday) / yesterday) * 100;
+  } else if (today > 0) {
+    percentChange = 100;
+  }
+
+  if (percentChange > 0) trend = "increment";
+  else if (percentChange < 0) trend = "decrement";
+
+  return {
+    todayYardage: today,
+    totalYardage: total,
+    yesterdayYardage: yesterday,
+    percentChange: Number(percentChange.toFixed(2)),
+    trend
+  };
 };
 // const createTruckFromImage = async (file: Express.Multer.File) => {
 //   if (!file?.buffer) {
@@ -225,5 +395,6 @@ export const TruckService = {
   deleteTruck,
   // createTruckFromImage,
   getTicketsByDriver,
-  getadminAllTrucks
+  getadminAllTrucks,
+  getDriverYardageStats
 };

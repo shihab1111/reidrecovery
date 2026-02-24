@@ -327,10 +327,30 @@ const getUnifiedStats = async (filters: ExportFilters = {}) => {
     driverWise: result[0].driverWise || []
   };
 };
+const getSpecificDriverData = async (driverId: string) => {
+  const driver = await User.findOne({ _id: driverId, role: Role.DRIVER, isDeleted: false }).lean();
+  if (!driver) {
+    throw new Error("Driver not found");
+  }
 
+  const tickets = await Truck.find({ driver: driverId }).sort({ createdAt: -1 }).lean();
+
+  const totalYardage = tickets.reduce((sum, t) => sum + (t.yardage || 0), 0);
+  const totalTickets = tickets.length;
+
+  return {
+    driver,
+    tickets,
+    summary: {
+      totalYardage,
+      totalTickets,
+    },
+  };
+};
 export const DashboardService = {
   getDashboardStats,
   getDriverTicketsForExport,
   getDriverComparisonStats,
-  getUnifiedStats
+  getUnifiedStats,
+  getSpecificDriverData
 };

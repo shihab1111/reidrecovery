@@ -15,6 +15,7 @@ router.post("/create", checkAuth(Role.DRIVER), TruckController.createTruck);
 //   fileUploader.memoryUpload.single("image"),
 //   TruckController.createTruckFromImage,
 // );
+router.get("/yardage-stats", checkAuth(Role.DRIVER), TruckController.getDriverYardageStats);
 router.get("/my-tickets", checkAuth(Role.DRIVER), TruckController.getMyTickets);
 
 router.get("/", checkAuth(Role.DRIVER), TruckController.getUserAllTrucks);

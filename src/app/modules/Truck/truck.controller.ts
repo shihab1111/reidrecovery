@@ -7,6 +7,8 @@ import { Truck } from "./truck.model";
 import AppError from "../../errorHelpers/AppError";
 import { User } from "../user/user.model";
 import mongoose from "mongoose";
+import { get } from "http";
+import { NotificationService } from "../notification/notification.service";
 
 
 const createTruck = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
@@ -28,7 +30,7 @@ const createTruck = catchAsync(async (req: Request, res: Response, next: NextFun
 const updateTruck = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
   const { id } = req.params;
   const updatedTruck = await TruckService.updateTruck(id as string, req.body);
-
+  await NotificationService.notifyDriverTicketUpdated(updatedTruck);
   sendResponse(res, {
     success: true,
     statusCode: httpStatus.OK,
@@ -69,11 +71,20 @@ const getUserAllTrucks = catchAsync(async (req: Request, res: Response, next: Ne
     meta: result.meta,
   });
 });
+
 const getadminAllTrucks = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
+const { ticket, date, driverId, page, limit } = req.query;
+
+  const filters = {
+    ticket: ticket as string,
+    date: date as string,
+    driverId: driverId as string,
+    page: page ? Number(page) : undefined,
+    limit: limit ? Number(limit) : undefined,
+  };
 
 
-
-  const result = await TruckService.getadminAllTrucks();
+  const result = await TruckService.getadminAllTrucks(filters);
 
   sendResponse(res, {
     success: true,
@@ -122,6 +133,17 @@ const getMyTickets = catchAsync(async (req: Request, res: Response, next: NextFu
     data: result,
   });
 });
+const getDriverYardageStats = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
+  const userId = (req.user as any)?.id;
+  const stats = await TruckService.getDriverYardageStats(userId);
+
+  sendResponse(res, {
+    success: true,
+    statusCode: httpStatus.OK,
+    message: "Driver yardage stats retrieved successfully",
+    data: stats,
+  });
+});
 
 export const TruckController = {
   createTruck,
@@ -131,5 +153,6 @@ export const TruckController = {
   getUserAllTrucks,
   // createTruckFromImage,
   getMyTickets,
-  getadminAllTrucks
+  getadminAllTrucks,
+  getDriverYardageStats
 };

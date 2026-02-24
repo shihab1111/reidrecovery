@@ -1,4 +1,5 @@
 import { envVars } from "../../config/env";
+import AppError from "../../errorHelpers/AppError";
 import { verifyToken } from "../../utils/jwt";
 import { createNewAccessTokenWithRefreshToken } from "../../utils/userTokens"
 import { User } from "../user/user.model";
@@ -12,46 +13,41 @@ const getNewAccessToken = async (refreshToken: string) => {
 
 }
 
-const getMe = async (cookies: any) => {
-  const accessToken = cookies?.accessToken;
-
-  if (!accessToken) {
-    throw new Error("Access token missing");
-  }
-
-  // verify token
+const getMe = async (accessToken: string) => {
+  // 1️⃣ Verify token
   const decoded = verifyToken(
     accessToken,
     envVars.JWT_ACCESS_SECRET as string
   );
 
-  // ensure decoded is an object with an email property
-  if (typeof decoded === "string" || !decoded || typeof (decoded as any).email !== "string") {
-    throw new Error("Invalid token payload");
+  if (
+    typeof decoded === "string" ||
+    !decoded ||
+    typeof (decoded as any).email !== "string"
+  ) {
+    throw new AppError(401, "Invalid token payload");
   }
 
   const email = (decoded as any).email;
 
-  // find user
+  // 2️⃣ Find user
   const user = await User.findOne({ email });
+
   if (!user) {
-    throw new Error("User not found");
+    throw new AppError(404, "User not found");
   }
 
-  const { _id, email: userEmail, role, picture = null, } = user;
-console.log(user)
+  // 3️⃣ Return safe user data
   return {
-    id: _id,
+    id: user._id,
     name: user.name,
-    email: userEmail,
-    role:role,
-    picture,
-    phone:user.phone,
-    address:user.address,
-    
+    email: user.email,
+    role: user.role,
+    picture: user.picture ?? null,
+    phone: user.phone ?? null,
+    address: user.address ?? null,
   };
 };
-
 
 export const AuthServices={
     getNewAccessToken,

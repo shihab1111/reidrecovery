@@ -310,7 +310,114 @@ const exportDriverComparisonReport = async (req: Request, res: Response) => {
     });
   }
 };
+const exportSpecificDriverData = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { driver, tickets, summary } = await DashboardService.getSpecificDriverData(id as string);
 
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet("Driver Report");
+
+    // --- 1. Header: Driver Profile ---
+    const profileTitleRow = sheet.addRow(["DRIVER PROFILE INFORMATION"]);
+    sheet.mergeCells(`A${profileTitleRow.number}:D${profileTitleRow.number}`);
+    profileTitleRow.getCell(1).font = { bold: true, size: 14 };
+    profileTitleRow.getCell(1).alignment = { horizontal: "center" };
+    profileTitleRow.getCell(1).fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FFD9EAD3" }, // light green
+    };
+
+    sheet.addRow(["Name:", driver.name, "Email:", driver.email]);
+    sheet.addRow(["Phone:", driver.phone || "N/A", "Address:", driver.address || "N/A"]);
+    sheet.addRow(["Status:", driver.isActive, "Verified:", driver.isVerified ? "Yes" : "No"]);
+    sheet.addRow([]); // empty row
+
+    // --- 2. Summary Section ---
+    const summaryTitleRow = sheet.addRow(["PERFORMANCE SUMMARY"]);
+    sheet.mergeCells(`A${summaryTitleRow.number}:D${summaryTitleRow.number}`);
+    summaryTitleRow.getCell(1).font = { bold: true, size: 12 };
+    summaryTitleRow.getCell(1).alignment = { horizontal: "center" };
+    summaryTitleRow.getCell(1).fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FFFCE5CD" }, // light orange
+    };
+
+    sheet.addRow(["Total Tickets:", summary.totalTickets, "Total Yardage:", summary.totalYardage]);
+    sheet.addRow([]); // empty row
+
+    // --- 3. Ticket History Table ---
+    const historyTitleRow = sheet.addRow(["TICKET HISTORY"]);
+    sheet.mergeCells(`A${historyTitleRow.number}:D${historyTitleRow.number}`);
+    historyTitleRow.getCell(1).font = { bold: true, size: 12 };
+    historyTitleRow.getCell(1).alignment = { horizontal: "center" };
+    historyTitleRow.getCell(1).fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FFCFE2F3" }, // light blue
+    };
+
+    const headerRow = sheet.addRow(["Date", "Ticket ID", "Truck No", "Yardage"]);
+    headerRow.eachCell((cell) => {
+      cell.font = { bold: true };
+      cell.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FFEFEFEF" },
+      };
+      cell.border = {
+        top: { style: "thin" },
+        left: { style: "thin" },
+        bottom: { style: "thin" },
+        right: { style: "thin" },
+      };
+    });
+
+    tickets.forEach((t: any) => {
+      const row = sheet.addRow([
+        t.createdAt ? new Date(t.createdAt).toLocaleDateString() : "",
+        t.ticket,
+        t.truckNo,
+        t.yardage,
+      ]);
+      row.eachCell((cell) => {
+        cell.border = {
+          top: { style: "thin" },
+          left: { style: "thin" },
+          bottom: { style: "thin" },
+          right: { style: "thin" },
+        };
+      });
+    });
+
+    // Styling columns
+    sheet.getColumn(1).width = 20;
+    sheet.getColumn(2).width = 25;
+    sheet.getColumn(3).width = 15;
+    sheet.getColumn(4).width = 15;
+
+    res.setHeader(
+      "Content-Type",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    );
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename=driver_report_${driver.name.replace(/\s+/g, "_")}.xlsx`
+    );
+
+    await workbook.xlsx.write(res);
+    res.end();
+  } catch (error: any) {
+    console.error(error);
+    res.status(error.message === "Driver not found" ? 404 : 500).json({
+      success: false,
+      message: error.message || "Failed to export specific driver report",
+      error,
+    });
+  }
+};
 const exportUnifiedReport = async (req: Request, res: Response) => {
   try {
     const filters = {
@@ -389,4 +496,5 @@ export const DashboardController = {
   exportDriverTicketReport,
   exportDriverComparisonReport,
   exportUnifiedReport,
+    exportSpecificDriverData
 };
