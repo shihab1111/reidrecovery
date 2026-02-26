@@ -2,7 +2,7 @@ import mongoose, { Schema, model, Types } from "mongoose";
 
 interface ITruck {
   ticket: string;
-  date: string;
+  date: Date;
   truckNo: string;
   photo?: string;
   yardage: number;
@@ -15,7 +15,7 @@ interface ITruck {
 const TruckSchema: Schema<ITruck> = new Schema(
   {
     ticket: { type: String, required: true },
-    date: { type: String, required: true },
+    date: { type: Date, required: true },
     truckNo: { type: String, required: true },
     yardage: { type: Number, required: true },
      photo: { type: String },
@@ -23,7 +23,7 @@ const TruckSchema: Schema<ITruck> = new Schema(
      driverName: { type: String }, 
   },
   {
-    timestamps: true, // automatically adds createdAt and updatedAt
+    timestamps: true, 
   }
 );
 
