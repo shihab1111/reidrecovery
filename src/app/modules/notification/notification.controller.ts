@@ -19,7 +19,7 @@ const myNotifications = catchAsync(async (req: Request, res: Response) => {
 });
 
 const markRead = catchAsync(async (req: Request, res: Response) => {
-  const { userId } = req.user as JwtPayload;
+const userId = (req.user as any)?.id;
   await NotificationService.markAsRead(userId, req.params.notificationId as string);
 
   sendResponse(res, {
@@ -31,7 +31,7 @@ const markRead = catchAsync(async (req: Request, res: Response) => {
 });
 
 const markAllRead = catchAsync(async (req: Request, res: Response) => {
-  const { userId } = req.user as JwtPayload;
+  const userId = (req.user as any)?.id;
   const result = await NotificationService.markAllRead(userId);
 
   sendResponse(res, {

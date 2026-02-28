@@ -36,7 +36,7 @@ router.delete('/delete',checkAuth(Role.DRIVER), UserControllers.deleteMyAccount)
 router.patch(
   "/updateUsers",
   fileUploader.upload.single('file'),
-  checkAuth(Role.DRIVER),
+  checkAuth(Role.DRIVER,Role.ADMIN),
   (req: Request, res: Response, next: NextFunction) => {
     return UserControllers.updateUser(req, res, next);
   }

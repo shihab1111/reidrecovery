@@ -71,7 +71,7 @@ const notifyAdminsTicketSubmitted = async (ticket: any) => {
   if (!adminIds.length) return;
 
   const title = "New Ticket Submitted";
-  const body = `Ticket #${ticket.ticket} submitted (${ticket.yardage} yd)`;
+  const body = `Ticket ${ticket.ticket} submitted (${ticket.yardage} yd)`;
   const data: INotificationData = { ticketId: String(ticket._id), deepLink: `/tickets/${ticket._id}` };
 
   await createInApp(adminIds, NotificationType.TICKET, title, body, data);
@@ -86,7 +86,7 @@ const notifyDriverTicketUpdated = async (ticket: any) => {
   const userIds = [new Types.ObjectId(driverId)];
 
   const title = "Ticket Updated";
-  const body = `Your Ticket #${ticket.ticket} was updated by admin.`;
+  const body = `Your Ticket ${ticket.ticket} was updated by admin.`;
   const data: INotificationData = { ticketId: String(ticket._id), deepLink: `/tickets/${ticket._id}` };
 
   await createInApp(userIds, NotificationType.TICKET, title, body, data);

@@ -116,6 +116,13 @@ const updateUser = async (id: string, payload: Partial<IUser>, file?: Express.Mu
         profilePicture = uploadResult?.secure_url;
         payload.picture = profilePicture;
     }
+     if (payload.password) {
+    const hashedPassword = await bcrypt.hash(
+      payload.password,
+       Number(envVars.BCRYPT_SALT_ROUND)
+    );
+    payload.password = hashedPassword;
+  }
 
     const updatedUser = await User.findByIdAndUpdate(id, payload, { new: true });
 
