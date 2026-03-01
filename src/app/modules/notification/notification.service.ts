@@ -11,7 +11,7 @@ const NOTI_ROOM = (userId: string) => `notification_${userId}`;
 // ------------------------------
 // SOCKET EMIT
 // ------------------------------
-const emitNotification = (userIds: (string | Types.ObjectId)[],payload: any,) => {
+const emitNotification = (userIds: (string | Types.ObjectId)[], payload: any,) => {
   try {
     const io = getIo();
     userIds.forEach((id) => io.to(NOTI_ROOM(String(id))).emit("notification", payload));
@@ -65,7 +65,7 @@ const pushToUserIds = async (
 
 // 1️⃣ Driver submits ticket -> notify all admins
 const notifyAdminsTicketSubmitted = async (ticket: any) => {
- 
+
   const admins = await User.find({ role: Role.ADMIN }).select("_id");
   const adminIds = admins.map((a) => a._id as Types.ObjectId);
   if (!adminIds.length) return;
@@ -81,7 +81,7 @@ const notifyAdminsTicketSubmitted = async (ticket: any) => {
 
 // 2️⃣ Admin edits ticket -> notify driver
 const notifyDriverTicketUpdated = async (ticket: any) => {
-   console.log("Notifying admins about new ticket submission:", ticket);
+  console.log("Notifying admins about new ticket submission:", ticket);
   const driverId = ticket.driver;
   const userIds = [new Types.ObjectId(driverId)];
 
@@ -150,6 +150,11 @@ const markAllRead = async (userId: string) => {
   return { matchedCount: result.matchedCount, modifiedCount: result.modifiedCount };
 };
 
+const getUnreadCount = async (userId: string) => {
+  const userObjectId = new Types.ObjectId(userId);
+  return Notification.countDocuments({ user: userObjectId, isRead: false });
+};
+
 const deleteNotification = async (notificationId: string) => {
   return Notification.deleteOne({ _id: notificationId });
 };
@@ -173,6 +178,7 @@ export const NotificationService = {
   notifyDriverSyncFailed,
   notifyDriverDailySummary,
   getMyNotifications,
+  getUnreadCount,
   markAsRead,
   markAllRead,
   deleteNotification,

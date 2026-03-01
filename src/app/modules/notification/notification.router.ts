@@ -16,6 +16,13 @@ router.get(
   NotificationController.myNotifications,
 );
 
+// GET /notifications/unread-count -> fetch logged-in user's unread notification count
+router.get(
+  "/unread-count",
+  checkAuth(...Object.values(Role)),
+  NotificationController.unreadCount,
+);
+
 // PATCH /notifications/read/:notificationId -> mark single notification as read
 router.patch(
   "/read/:notificationId",

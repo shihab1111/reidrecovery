@@ -19,7 +19,7 @@ const myNotifications = catchAsync(async (req: Request, res: Response) => {
 });
 
 const markRead = catchAsync(async (req: Request, res: Response) => {
-const userId = (req.user as any)?.id;
+  const userId = (req.user as any)?.id;
   await NotificationService.markAsRead(userId, req.params.notificationId as string);
 
   sendResponse(res, {
@@ -69,10 +69,23 @@ const getAllNotifications = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+const unreadCount = catchAsync(async (req: Request, res: Response) => {
+  const userId = (req.user as any)?.id;
+  const result = await NotificationService.getUnreadCount(userId);
+
+  sendResponse(res, {
+    success: true,
+    statusCode: StatusCodes.OK,
+    message: "Unread count fetched",
+    data: result,
+  });
+});
+
 export const NotificationController = {
   myNotifications,
   markRead,
   markAllRead,
   deleteNotificationController,
   getAllNotifications,
+  unreadCount,
 };
