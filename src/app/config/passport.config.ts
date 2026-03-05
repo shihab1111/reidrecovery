@@ -110,7 +110,7 @@ passport.use(
       privateKeyString: envVars.APPLE_AUTH.APPLE_PRIVATE_KEY_PATH,
       callbackURL: envVars.APPLE_AUTH.APPLE_CALLBACK_URL,
       scope: ["name", "email"],
-      passReqToCallback: false,
+      passReqToCallback: false, // 👈 REQUIRED for TS
     },
     async (
       _accessToken: string,
@@ -120,15 +120,27 @@ passport.use(
       done: any,
     ) => {
       try {
-        // Apple unique id => idToken.sub
-        const appleId = idToken?.sub || profile?.id;
-        const email = profile?.email; // often only first time
+        let decodedIdToken: any = idToken;
+        if (typeof idToken === 'string') {
+          try {
+            const payload = idToken.split('.')[1];
+            decodedIdToken = JSON.parse(Buffer.from(payload, 'base64').toString());
+          } catch (err) {
+            // handle decode error
+          }
+        }
+
+        // Apple unique id => decodedIdToken.sub or profile.id
+        const appleId = (decodedIdToken && typeof decodedIdToken === 'object' ? decodedIdToken.sub : undefined) || profile?.id;
+
+        const email = profile?.email || decodedIdToken?.email; // extract from token if not in profile
         const fullName = profile?.name
           ? `${profile.name.firstName ?? ""} ${profile.name.lastName ?? ""}`.trim()
           : undefined;
 
-        if (!appleId)
+        if (!appleId || typeof appleId !== 'string') {
           return done(null, false, { message: "No Apple user id found" });
+        }
 
         // ✅ Find by provider first
         let user = await User.findOne({
@@ -137,21 +149,35 @@ passport.use(
         });
 
         // fallback by email (only if present)
-        if (!user && email) user = await User.findOne({ email });
+        if (!user && email) {
+          user = await User.findOne({ email });
+        }
 
-        if (user && user.isDeleted)
-          return done(null, false, { message: "User is deleted" });
+        if (user) {
+          if (user.isDeleted) {
+            return done(null, false, { message: "User is deleted" });
+          }
+          // If user exists but is not verified, we verify them now because Apple has verified the email
+          if (!user.isVerified) {
+            await User.updateOne({ _id: user._id }, { isVerified: true });
+            user.isVerified = true;
+          }
+        }
 
         if (!user) {
-          user = await User.create({
-            email: email ?? undefined,
-            name: fullName ?? "Apple User",
-            role: Role.DRIVER,
-            isVerified: true,
-            auth_providers: [
-              { provider: AuthProviderType.APPLE, providerID: appleId },
-            ],
-          });
+          try {
+            user = await User.create({
+              email: email || `${appleId}@apple.com`,
+              name: fullName || "Apple User",
+              role: Role.DRIVER,
+              isVerified: true,
+              auth_providers: [
+                { provider: AuthProviderType.APPLE, providerID: appleId },
+              ],
+            });
+          } catch (createErr: any) {
+            return done(createErr);
+          }
         } else {
           const hasApple = user.auth_providers?.some(
             (p: any) => p.provider === AuthProviderType.APPLE,
@@ -186,11 +212,10 @@ passport.use(
         }
 
         return done(null, user);
-      } catch (error) {
+      } catch (error: any) {
         return done(error);
       }
     },
   ),
 );
-
 export default passport;

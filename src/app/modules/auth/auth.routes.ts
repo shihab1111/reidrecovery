@@ -22,11 +22,10 @@ router.get(
 );
 router.get(
   "/apple",
-  AuthControllers.appleStart, // builds state + calls passport.authenticate
+  AuthControllers.appleStart, 
 );
 
 // Apple OAuth callback
-
 router.post(
   "/apple/callback",
   passport.authenticate("apple", {
@@ -36,8 +35,6 @@ router.post(
   AuthControllers.appleCallback,
 );
 
-// router.get("/apple", AuthControllers.appleLogin);
-// Apple callback is usually a POST request
-// router.post("/apple/callback", AuthControllers.socialLoginCallback);
+
 
 export const AuthRoutes = router;
