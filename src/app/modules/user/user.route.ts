@@ -23,7 +23,7 @@ router.post("/forgot-password", UserControllers.forgotPassword);
 // Step 2: Verify OTP
 router.post("/verify-otp", UserControllers.verifyOtp);
 
-// Step 3: Reset password
+// Step 3:Reset password
 router.post("/reset-password", UserControllers.resetPassword);
 
 router.get("/all-users", UserControllers.getAllUsers)
