@@ -67,6 +67,18 @@ const applyDataBorders = (sheet: ExcelJS.Worksheet) => {
   });
 };
 
+const applySectionHeader = (row: ExcelJS.Row) => {
+  row.eachCell({ includeEmpty: true }, (cell) => {
+    cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
+    cell.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FF4472C4" }, // Blue
+    };
+    cell.alignment = { horizontal: "center" };
+  });
+};
+
 const getDashboard = async (req: Request, res: Response) => {
   try {
     const result = await DashboardService.getDashboardStats();
@@ -90,7 +102,41 @@ const exportDashboardExcel = async (req: Request, res: Response) => {
     const data = await DashboardService.getDashboardStats();
     const workbook = new ExcelJS.Workbook();
 
-    // 🔹 Sheet 1: Summary (no columns header, so we apply a title row style)
+    // 🔹 Sheet 0: System Overview (Brand New)
+    const overviewSheet = workbook.addWorksheet("System Overview");
+    overviewSheet.getColumn(1).width = 30;
+    overviewSheet.getColumn(2).width = 20;
+    overviewSheet.getColumn(3).width = 25;
+
+    applyTitleRow(overviewSheet, "SYSTEM OVERALL INFORMATION");
+
+    // Section 1: General Statistics
+    const genHeader = overviewSheet.addRow(["GENERAL STATISTICS", "VALUE"]);
+    overviewSheet.mergeCells(`A${genHeader.number}:B${genHeader.number}`);
+    applySectionHeader(genHeader);
+
+    overviewSheet.addRow(["Total Drivers", data.totalDrivers]);
+    overviewSheet.addRow(["Total Unique Trucks", data.totalTrucks || 0]);
+    overviewSheet.addRow(["Total Tickets (Lifetime)", data.totalTickets]);
+    overviewSheet.addRow(["Total Yardage (Lifetime)", data.totalYardage]);
+    overviewSheet.addRow(["Avg Yardage Per Ticket", data.totalTickets > 0 ? (data.totalYardage / data.totalTickets).toFixed(2) : 0]);
+    overviewSheet.addRow([]);
+
+    // Section 2: Today's Performance
+    const todayHeader = overviewSheet.addRow(["TODAY'S PERFORMANCE", "VALUE", "CHANGE VS YESTERDAY"]);
+    applySectionHeader(todayHeader);
+    overviewSheet.addRow(["Today's Yardage", data.todaysYardage, `${data.changes.todaysYardageVsYesterday.toFixed(2)}%`]);
+    overviewSheet.addRow(["Today's Tickets", data.rawStats.todayTickets, "N/A"]);
+    overviewSheet.addRow([]);
+
+    // Section 3: Weekly Performance
+    const weekHeader = overviewSheet.addRow(["WEEKLY PERFORMANCE", "VALUE", "CHANGE VS LAST WEEK"]);
+    applySectionHeader(weekHeader);
+    overviewSheet.addRow(["This Week's Yardage", data.rawStats.thisWeekYardage, `${data.changes.yardageVsLastWeek.toFixed(2)}%`]);
+    overviewSheet.addRow(["This Week's Tickets", data.rawStats.thisWeekTickets, `${data.changes.ticketsVsLastWeek.toFixed(2)}%`]);
+    overviewSheet.addRow([]);
+
+    // 🔹 Sheet 1: Summary (Existing)
     const summarySheet = workbook.addWorksheet("Summary");
     applyTitleRow(summarySheet, "Dashboard Summary");
 
@@ -246,7 +292,8 @@ const exportDriverComparisonReport = async (req: Request, res: Response) => {
 
     sheet.columns = [
       { header: "Driver Name", key: "driverName", width: 25 },
-      { header: "Driver ID", key: "driverId", width: 25 },
+      { header: "Driver Email", key: "driverEmail", width: 25 },
+      { header: "Driver Phone", key: "driverPhone", width: 15 },
       { header: "Total Tickets", key: "totalTickets", width: 15 },
       { header: "Total Yardage", key: "totalYardage", width: 15 },
       { header: "% of Total Yardage", key: "percentage", width: 20 },
@@ -261,7 +308,8 @@ const exportDriverComparisonReport = async (req: Request, res: Response) => {
 
       sheet.addRow({
         driverName: driver.driverName || "Unknown",
-        driverId: driver.driverId,
+        driverEmail: driver.driverEmail || "N/A",
+        driverPhone: driver.driverPhone || "N/A",
         totalTickets: driver.totalTickets,
         totalYardage: driver.totalYardage,
         percentage: `${percentage}%`,
@@ -496,5 +544,5 @@ export const DashboardController = {
   exportDriverTicketReport,
   exportDriverComparisonReport,
   exportUnifiedReport,
-    exportSpecificDriverData
+  exportSpecificDriverData
 };

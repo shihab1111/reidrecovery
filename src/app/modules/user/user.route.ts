@@ -4,6 +4,7 @@ import { checkAuth } from "../../middlewares/checkAuth";
 import { Role } from "./user.interface";
 
 import { fileUploader } from "../../helpers/fileUpload";
+import { s3fileUploader } from "../../helpers/s3Uploader";
 
 const router = express.Router();
 
@@ -35,8 +36,8 @@ router.delete('/delete',checkAuth(Role.DRIVER), UserControllers.deleteMyAccount)
 
 router.patch(
   "/updateUsers",
-  fileUploader.upload.single('file'),
-  checkAuth(Role.DRIVER,Role.ADMIN),
+  s3fileUploader.upload.single('file'),
+  checkAuth(...Object.values(Role)),
   (req: Request, res: Response, next: NextFunction) => {
     return UserControllers.updateUser(req, res, next);
   }

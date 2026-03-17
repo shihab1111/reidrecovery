@@ -7,7 +7,12 @@ interface GOOGLE_TYPE {
   GOOGLE_CLIENT_SECRET: string;
   GOOGLE_CALLBACK_URL: string;
 }
-
+interface AWS_TYPE {
+  ACCESS_KEY_ID: string;
+  SECRET_ACCESS_KEY: string;
+  REGION: string;
+  BUCKET_NAME: string;
+}
 interface APPLE_AUTH_TYPE {
   APPLE_CLIENT_ID: string;
   APPLE_TEAM_ID: string;
@@ -54,10 +59,11 @@ interface EnvConfig {
   SMTP_HOST_PORT?: string;
   FIREBASE_SERVICE_ACCOUNT_PATH: string;
   GOOGLE_APPLICATION_CREDENTIALS: string;
-  GOOGLE_CLOUD_VISSION_API_KEY: string;
-  GOOGLE_AUTH: GOOGLE_TYPE;
+  GOOGLE_CLOUD_VISSION_API_KEY:string;
+   GOOGLE_AUTH: GOOGLE_TYPE;
   APPLE_AUTH: APPLE_AUTH_TYPE;
   FRONTEND_URL: string;
+  aws: AWS_TYPE; 
 }
 
 const loadEnvVariables = (): EnvConfig => {
@@ -83,12 +89,16 @@ const loadEnvVariables = (): EnvConfig => {
     "GOOGLE_CLIENT_ID",
     "GOOGLE_CLIENT_SECRET",
     "GOOGLE_CALLBACK_URL",
-    "APPLE_CLIENT_ID",
+      "APPLE_CLIENT_ID",
     "APPLE_TEAM_ID",
     "APPLE_KEY_ID",
     "APPLE_PRIVATE_KEY_PATH",
     "APPLE_CALLBACK_URL",
-    "FRONTEND_URL"
+    "FRONTEND_URL",
+    "AWS_ACCESS_KEY_ID",
+    "AWS_SECRET_ACCESS_KEY",
+    "AWS_REGION",
+    "AWS_BUCKET_NAME",
   ];
 
   requiredEnvVariables.forEach((key) => {
@@ -135,8 +145,8 @@ const loadEnvVariables = (): EnvConfig => {
     SMTP_HOST_PORT: process.env.SMTP_HOST_PORT,
     FIREBASE_SERVICE_ACCOUNT_PATH: process.env.FIREBASE_SERVICE_ACCOUNT_PATH as string,
     GOOGLE_APPLICATION_CREDENTIALS: process.env.GOOGLE_APPLICATION_CREDENTIALS as string,
-    GOOGLE_CLOUD_VISSION_API_KEY: process.env.GOOGLE_CLOUD_VISSION_API_KEY as string,
-    GOOGLE_AUTH: {
+    GOOGLE_CLOUD_VISSION_API_KEY: process .env.GOOGLE_CLOUD_VISSION_API_KEY as string,
+       GOOGLE_AUTH: {
       GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID as string,
       GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET as string,
       GOOGLE_CALLBACK_URL: process.env.GOOGLE_CALLBACK_URL as string,
@@ -145,10 +155,16 @@ const loadEnvVariables = (): EnvConfig => {
       APPLE_CLIENT_ID: process.env.APPLE_CLIENT_ID as string,
       APPLE_TEAM_ID: process.env.APPLE_TEAM_ID as string,
       APPLE_KEY_ID: process.env.APPLE_KEY_ID as string,
-      APPLE_PRIVATE_KEY_PATH:  process.env.APPLE_PRIVATE_KEY_PATH as string,
+      APPLE_PRIVATE_KEY_PATH: process.env.APPLE_PRIVATE_KEY_PATH as string,
       APPLE_CALLBACK_URL: process.env.APPLE_CALLBACK_URL as string,
     },
     FRONTEND_URL: process.env.FRONTEND_URL as string,
+aws: {
+  ACCESS_KEY_ID: process.env.AWS_ACCESS_KEY_ID as string,
+  SECRET_ACCESS_KEY: process.env.AWS_SECRET_ACCESS_KEY as string,
+  REGION: process.env.AWS_REGION as string,
+  BUCKET_NAME: process.env.AWS_BUCKET_NAME as string,
+},
   };
 };
 

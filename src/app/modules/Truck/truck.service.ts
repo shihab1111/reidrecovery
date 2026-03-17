@@ -9,9 +9,9 @@ import mongoose from "mongoose";
 import { NotificationService } from "../notification/notification.service";
 
 const TRUCK_IMAGES = [
-  "https://drive.google.com/uc?export=view&id=1UoqoKpRa3bogs88HB3rIl0BmfdVoUT8g",
-  "https://drive.google.com/uc?export=view&id=1mXXhw9MrqFMIgRGAuLft6EEotaXsOLV1",
-  "https://drive.google.com/uc?export=view&id=1PHuXzzPKglJRBeVXurxlpC-d2kqxKNYn"
+  "https://nicole-reid-bucket.s3.us-east-1.amazonaws.com/trucks/ReidRecovery1.png",
+  "https://nicole-reid-bucket.s3.us-east-1.amazonaws.com/trucks/ReidRecovery2.png",
+  "https://nicole-reid-bucket.s3.us-east-1.amazonaws.com/trucks/ReidRecovery3.png"
 ];
 
 const createTruck = async (payload: ITruck, driverId: string) => {

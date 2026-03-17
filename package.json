@@ -15,6 +15,7 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.967.0",
     "@google-cloud/vision": "^5.3.4",
     "@types/passport": "^1.0.17",
     "bcrypt": "^6.0.0",
@@ -27,6 +28,7 @@
     "dotenv": "^17.3.1",
     "exceljs": "^4.4.0",
     "express": "^5.2.1",
+    "express-async-handler": "^1.2.0",
     "express-session": "^1.19.0",
     "firebase-admin": "^13.6.1",
     "http-status-codes": "^2.3.0",

@@ -9,6 +9,7 @@ import { generateOtp, verifytheOtp } from "../../utils/otp.util";
 import { sendOtpEmail } from "../../utils/email.util";
 import { redisClient } from "../../config/redis.config";
 import { Truck } from "../Truck/truck.model";
+import { s3fileUploader } from "../../helpers/s3Uploader";
 
 const OTP_EXPIRE = 3 * 60;
 
@@ -108,21 +109,22 @@ const createadmin = async (payload: Partial<IUser>, file?: Express.Multer.File) 
 }
 
 
+
 const updateUser = async (id: string, payload: Partial<IUser>, file?: Express.Multer.File) => {
-    let profilePicture: string | undefined;
+   
 
     if (file) {
-        const uploadResult = await fileUploader.uploadToCloudinary(file);
-        profilePicture = uploadResult?.secure_url;
-        payload.picture = profilePicture;
+           const uploadResult = await s3fileUploader.uploadToS3(file);
+           console.log("S3 Upload Result:", uploadResult);
+           payload.picture = uploadResult.url; // store S3 URL
+           
     }
-     if (payload.password) {
-    const hashedPassword = await bcrypt.hash(
-      payload.password,
-       Number(envVars.BCRYPT_SALT_ROUND)
-    );
-    payload.password = hashedPassword;
-  }
+   if (payload.password && payload.password.trim() !== '') {
+        payload.password = await bcrypt.hash(payload.password, Number(envVars.BCRYPT_SALT_ROUND));
+    } else {
+ 
+        delete payload.password;
+    }
 
     const updatedUser = await User.findByIdAndUpdate(id, payload, { new: true });
 

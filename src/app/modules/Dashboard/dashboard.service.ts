@@ -5,13 +5,30 @@ import mongoose from "mongoose";
 
 
 const getDashboardStats = async () => {
+  const now = new Date();
+
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
 
   const endOfToday = new Date();
   endOfToday.setHours(23, 59, 59, 999);
 
-  // 🔥 Run all aggregations in parallel
+  const startOfYesterday = new Date(startOfToday);
+  startOfYesterday.setDate(startOfYesterday.getDate() - 1);
+
+  const endOfYesterday = new Date(startOfToday);
+  endOfYesterday.setMilliseconds(-1);
+
+  // Week ranges
+  const startOfThisWeek = new Date();
+  startOfThisWeek.setDate(now.getDate() - 7);
+
+  const startOfLastWeek = new Date();
+  startOfLastWeek.setDate(now.getDate() - 14);
+
+  const endOfLastWeek = new Date();
+  endOfLastWeek.setDate(now.getDate() - 7);
+
   const [
     totalYardageResult,
     totalTickets,
@@ -20,32 +37,42 @@ const getDashboardStats = async () => {
     ticketsPerDriver,
     yardagePerDay,
     yardagePerMonth,
-  ] = await Promise.all([
-    // Total Yardage
-    Truck.aggregate([
-      { $group: { _id: null, total: { $sum: "$yardage" } } },
-    ]),
 
-    // Total Tickets
+    // weekly yardage
+    thisWeekYardage,
+    lastWeekYardage,
+
+    // weekly tickets
+    thisWeekTickets,
+    lastWeekTickets,
+
+    // yesterday yardage
+    yesterdayYardage,
+
+    // yesterday tickets
+    yesterdayTickets,
+
+    // today tickets
+    todayTickets,
+
+    // total unique trucks
+    totalTrucksResult,
+  ] = await Promise.all([
+    Truck.aggregate([{ $group: { _id: null, total: { $sum: "$yardage" } } }]),
+
     Truck.countDocuments(),
 
-    // Total Drivers
     User.countDocuments({
       role: Role.DRIVER,
       isDeleted: false,
     }),
 
-    // Today's Yardage
     Truck.aggregate([
-      {
-        $match: {
-          createdAt: { $gte: startOfToday, $lte: endOfToday },
-        },
-      },
+      { $match: { createdAt: { $gte: startOfToday, $lte: endOfToday } } },
       { $group: { _id: null, total: { $sum: "$yardage" } } },
     ]),
 
-    // 🔹 Tickets Per Driver
+    // tickets per driver
     Truck.aggregate([
       {
         $group: {
@@ -70,7 +97,7 @@ const getDashboardStats = async () => {
       },
     ]),
 
-    // 🔹 Yardage Per Day
+    // yardage per day
     Truck.aggregate([
       {
         $group: {
@@ -85,7 +112,7 @@ const getDashboardStats = async () => {
       { $sort: { "_id.year": 1, "_id.month": 1, "_id.day": 1 } },
     ]),
 
-    // 🔹 Yardage Per Month
+    // yardage per month
     Truck.aggregate([
       {
         $group: {
@@ -98,19 +125,108 @@ const getDashboardStats = async () => {
       },
       { $sort: { "_id.year": 1, "_id.month": 1 } },
     ]),
+
+    // this week yardage
+    Truck.aggregate([
+      { $match: { createdAt: { $gte: startOfThisWeek } } },
+      { $group: { _id: null, total: { $sum: "$yardage" } } },
+    ]),
+
+    // last week yardage
+    Truck.aggregate([
+      {
+        $match: {
+          createdAt: { $gte: startOfLastWeek, $lt: endOfLastWeek },
+        },
+      },
+      { $group: { _id: null, total: { $sum: "$yardage" } } },
+    ]),
+
+    // this week tickets
+    Truck.countDocuments({
+      createdAt: { $gte: startOfThisWeek },
+    }),
+
+    // last week tickets
+    Truck.countDocuments({
+      createdAt: { $gte: startOfLastWeek, $lt: endOfLastWeek },
+    }),
+
+    // yesterday yardage
+    Truck.aggregate([
+      {
+        $match: {
+          createdAt: { $gte: startOfYesterday, $lte: endOfYesterday },
+        },
+      },
+      { $group: { _id: null, total: { $sum: "$yardage" } } },
+    ]),
+
+    // yesterday tickets
+    Truck.countDocuments({
+      createdAt: { $gte: startOfYesterday, $lte: endOfYesterday },
+    }),
+
+    // today tickets
+    Truck.countDocuments({
+      createdAt: { $gte: startOfToday, $lte: endOfToday },
+    }),
+
+    // total unique trucks
+    Truck.distinct("truckNo"),
   ]);
+
+  const thisWeekYardageTotal = thisWeekYardage[0]?.total || 0;
+  const lastWeekYardageTotal = lastWeekYardage[0]?.total || 0;
+
+  const todayYardage = todaysYardageResult[0]?.total || 0;
+  const yesterdayYardageTotal = yesterdayYardage[0]?.total || 0;
+
+  const yardageChange =
+    lastWeekYardageTotal === 0
+      ? 0
+      : ((thisWeekYardageTotal - lastWeekYardageTotal) / lastWeekYardageTotal) *
+      100;
+
+  const ticketChange =
+    lastWeekTickets === 0
+      ? 0
+      : ((thisWeekTickets - lastWeekTickets) / lastWeekTickets) * 100;
+
+  const todayYardageChange =
+    yesterdayYardageTotal === 0
+      ? 0
+      : ((todayYardage - yesterdayYardageTotal) / yesterdayYardageTotal) * 100;
 
   return {
     totalYardage: totalYardageResult[0]?.total || 0,
     totalDrivers,
-    todaysYardage: todaysYardageResult[0]?.total || 0,
+    totalTrucks: totalTrucksResult.length,
+    todaysYardage: todayYardage,
     totalTickets,
+
     ticketsPerDriver,
     yardagePerDay,
     yardagePerMonth,
+
+    rawStats: {
+      thisWeekYardage: thisWeekYardageTotal,
+      lastWeekYardage: lastWeekYardageTotal,
+      yesterdayYardage: yesterdayYardageTotal,
+      todayYardage: todayYardage,
+      thisWeekTickets,
+      lastWeekTickets,
+      yesterdayTickets,
+      todayTickets,
+    },
+
+    changes: {
+      yardageVsLastWeek: yardageChange,
+      ticketsVsLastWeek: ticketChange,
+      todaysYardageVsYesterday: todayYardageChange,
+    },
   };
 };
-
 
 interface ExportFilters {
   startDate?: string;
@@ -206,10 +322,13 @@ const getDriverComparisonStats = async (filters: ExportFilters = {}) => {
             $project: {
               driverId: "$_id",
               driverName: "$driverInfo.name",
+              driverEmail: "$driverInfo.email",
+              driverPhone: { $ifNull: ["$driverInfo.phone", "N/A"] },
               totalYardage: 1,
               totalTickets: 1
             }
-          }
+          },
+          { $sort: { totalYardage: -1 } }
         ]
       }
     }
