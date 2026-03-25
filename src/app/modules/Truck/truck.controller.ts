@@ -14,17 +14,24 @@ import { NotificationService } from "../notification/notification.service";
 const createTruck = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
   const userId = (req.user as any)?.id;
   console.log("Creating truck for user:", userId);
-  const truck = await TruckService.createTruck(req.body, userId);
+
+  let payload = {};
+  if (req.body.data) {
+    payload = JSON.parse(req.body.data);
+  } else {
+    payload = req.body;
+  }
+
+  const file = req.file;
+
+  const truck = await TruckService.createTruck(payload as any, userId, file);
+
   sendResponse(res, {
     success: true,
     statusCode: httpStatus.CREATED,
     message: "Truck created successfully",
     data: truck,
   });
-
-
-
-
 });
 
 const updateTruck = catchAsync(async (req: Request, res: Response, next: NextFunction) => {

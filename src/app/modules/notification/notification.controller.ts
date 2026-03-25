@@ -80,7 +80,18 @@ const unreadCount = catchAsync(async (req: Request, res: Response) => {
     data: result,
   });
 });
+const deleteAllNotification = catchAsync(async (req: Request, res: Response) => {
+  const userId = (req.user as any)?.id;
 
+  const result = await NotificationService.deleteAllNotifications(userId);
+
+  sendResponse(res, {
+    success: true,
+    statusCode: StatusCodes.OK,
+    message: "All notifications deleted successfully",
+    data: result,
+  });
+});
 export const NotificationController = {
   myNotifications,
   markRead,
@@ -88,4 +99,5 @@ export const NotificationController = {
   deleteNotificationController,
   getAllNotifications,
   unreadCount,
+  deleteAllNotification
 };

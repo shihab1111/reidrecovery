@@ -140,68 +140,82 @@ interface UserFilters {
     email?: string;
     contactNumber?: string;
     searchTerm?: string;
+    page?:any;
+    limit?:any
 }
 
 const getAllUsers = async (filters?: UserFilters) => {
-    const query: any = { isDeleted: { $ne: true } };
+  const query: any = { isDeleted: { $ne: true } };
 
-    if (filters?.role) {
-        query.role = filters.role;
+  if (filters?.role) {
+    query.role = filters.role;
+  }
+
+  if (filters?.email) {
+    query.email = { $regex: filters.email, $options: 'i' };
+  }
+
+  if (filters?.contactNumber) {
+    query.phone = { $regex: filters.contactNumber, $options: 'i' };
+  }
+
+  if (filters?.searchTerm) {
+    query.$or = [
+      { name: { $regex: filters.searchTerm, $options: 'i' } },
+      { email: { $regex: filters.searchTerm, $options: 'i' } },
+      { phone: { $regex: filters.searchTerm, $options: 'i' } }
+    ];
+  }
+
+  const page = filters?.page ?? 1;
+  const limit = filters?.limit ?? 10;
+  const skip = (page - 1) * limit;
+
+  const users = await User.find(query)
+    .skip(skip)
+    .limit(limit)
+    .sort({ createdAt: -1 })
+    .lean();
+
+  const totalUsers = await User.countDocuments(query);
+
+  const userIds = users.map(user => user._id);
+
+  const ticketCounts = await Truck.aggregate([
+    { $match: { driver: { $in: userIds } } },
+    { $group: { _id: "$driver", count: { $sum: 1 } } }
+  ]);
+
+  const ticketCountMap = ticketCounts.reduce((acc, curr) => {
+    acc[curr._id.toString()] = curr.count;
+    return acc;
+  }, {} as Record<string, number>);
+
+  const yardageCounts = await Truck.aggregate([
+    { $match: { driver: { $in: userIds } } },
+    { $group: { _id: "$driver", totalYardage: { $sum: "$yardage" } } }
+  ]);
+
+  const yardageCountMap = yardageCounts.reduce((acc, curr) => {
+    acc[curr._id.toString()] = curr.totalYardage;
+    return acc;
+  }, {} as Record<string, number>);
+
+  const data = users.map(user => ({
+    ...user,
+    totalTickets: ticketCountMap[user._id.toString()] || 0,
+    totalYardage: yardageCountMap[user._id.toString()] || 0
+  }));
+
+  return {
+    data: data,
+    meta: {
+      total: totalUsers,
+      page,
+      limit,
+      totalPages: Math.ceil(totalUsers / limit),
     }
-
-    if (filters?.email) {
-        query.email = { $regex: filters.email, $options: 'i' };
-    }
-
-    if (filters?.contactNumber) {
-        query.phone = { $regex: filters.contactNumber, $options: 'i' };
-    }
-
-    if (filters?.searchTerm) {
-        query.$or = [
-            { name: { $regex: filters.searchTerm, $options: 'i' } },
-            { email: { $regex: filters.searchTerm, $options: 'i' } },
-            { phone: { $regex: filters.searchTerm, $options: 'i' } }
-        ];
-    }
-
-    const users = await User.find(query).lean();
-    const totalUsers = await User.countDocuments(query);
-
-    const userIds = users.map(user => user._id);
-
-
-    const ticketCounts = await Truck.aggregate([
-        { $match: { driver: { $in: userIds } } },
-        { $group: { _id: "$driver", count: { $sum: 1 } } }
-    ]);
-
-    const ticketCountMap = ticketCounts.reduce((acc, curr) => {
-        acc[curr._id.toString()] = curr.count;
-        return acc;
-    }, {} as Record<string, number>);
-    const yardageCounts = await Truck.aggregate([
-        { $match: { driver: { $in: userIds } } },
-        { $group: { _id: "$driver", totalYardage: { $sum: "$yardage" } } }
-    ]);
-
-    const yardageCountMap = yardageCounts.reduce((acc, curr) => {
-        acc[curr._id.toString()] = curr.totalYardage;
-        return acc;
-    }, {} as Record<string, number>);
-
-    const data = users.map(user => ({
-        ...user,
-        totalTickets: ticketCountMap[user._id.toString()] || 0,
-        totalYardage: yardageCountMap[user._id.toString()] || 0
-    }));
-
-    return {
-        data: data,
-        meta: {
-            total: totalUsers
-        }
-    };
+  };
 };
 
 const getUserById = async (id: string) => {

@@ -3,19 +3,14 @@ import { TruckController } from "./truck.controller";
 import { fileUploader } from "../../helpers/fileUpload";
 import { checkAuth } from "../../middlewares/checkAuth";
 import { Role } from "../user/user.interface";
+import { s3fileUploader } from "../../helpers/s3Uploader";
 
 const router = express.Router();
 
-router.post("/create", checkAuth(Role.DRIVER), TruckController.createTruck);
 
 
-// router.get("/all", TruckController.getAllTrucks);// Updated to support filtering and pagination
-// router.post(
-//   "/create-from-image",
-//   fileUploader.memoryUpload.single("image"),
-//   TruckController.createTruckFromImage,
-// );
-// router.get("/yardage-stats", checkAuth(Role.DRIVER), TruckController.getDriverYardageStats);
+router.post("/create", checkAuth(Role.DRIVER),s3fileUploader.upload.single('scanTicket'),TruckController.createTruck);
+
 router.get("/my-tickets", checkAuth(Role.DRIVER), TruckController.getMyTickets);
 
 router.get("/", checkAuth(Role.DRIVER), TruckController.getUserAllTrucks);

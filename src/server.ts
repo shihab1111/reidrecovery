@@ -13,7 +13,7 @@ server = http.createServer(app);
 
 const io = new SocketIoServer(server, {
   cors: {
-    origin: ["http://localhost:3000", "https://uncried-unpreventible-declan.ngrok-free.dev", "http://localhost:5173"],
+    origin: ["http://localhost:3000", "http://localhost:5173"],
     credentials: true,
   },
 });

@@ -82,12 +82,13 @@ const createAdmin = catchAsync(async (req: Request, res: Response, next: NextFun
 })
 
 const getAllUsers = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
-  // Extract filter parameters from query
   const filters = {
     role: req.query.role as string | undefined,
     email: req.query.email as string | undefined,
     contactNumber: req.query.contactNumber as string | undefined,
     searchTerm: req.query.searchTerm as string | undefined,
+    page: req.query.page ? Number(req.query.page) : undefined,
+    limit: req.query.limit ? Number(req.query.limit) : undefined,
   };
 
   const result = await UserServices.getAllUsers(filters);
@@ -98,8 +99,9 @@ const getAllUsers = catchAsync(async (req: Request, res: Response, next: NextFun
     message: "All Users Retrieved Successfully",
     data: result.data,
     meta: result.meta
-  })
-})
+  });
+});
+
 const getUserById = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
   const { id } = req.params;
   const user = await UserServices.getUserById(id as string);

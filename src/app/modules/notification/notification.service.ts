@@ -154,7 +154,15 @@ const getUnreadCount = async (userId: string) => {
   const userObjectId = new Types.ObjectId(userId);
   return Notification.countDocuments({ user: userObjectId, isRead: false });
 };
+const deleteAllNotifications = async (userId: string) => {
+  const userObjectId = new Types.ObjectId(userId);
 
+  const result = await Notification.deleteMany({
+    user: userObjectId,
+  });
+
+  return result;
+};
 const deleteNotification = async (notificationId: string) => {
   return Notification.deleteOne({ _id: notificationId });
 };
@@ -183,4 +191,5 @@ export const NotificationService = {
   markAllRead,
   deleteNotification,
   getAllNotifications,
+  deleteAllNotifications
 };

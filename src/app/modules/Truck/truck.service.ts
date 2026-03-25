@@ -7,6 +7,7 @@ import { NotificationType } from "../notification/notification.interface";
 import { Notification } from "../notification/notification.model";
 import mongoose from "mongoose";
 import { NotificationService } from "../notification/notification.service";
+import { s3fileUploader } from "../../helpers/s3Uploader";
 
 const TRUCK_IMAGES = [
   "https://nicole-reid-bucket.s3.us-east-1.amazonaws.com/trucks/ReidRecovery1.png",
@@ -14,19 +15,26 @@ const TRUCK_IMAGES = [
   "https://nicole-reid-bucket.s3.us-east-1.amazonaws.com/trucks/ReidRecovery3.png"
 ];
 
-const createTruck = async (payload: ITruck, driverId: string) => {
+const createTruck = async (payload: ITruck, driverId: string, file?: Express.Multer.File) => {
   const { ticket, date: dateString, truckNo, yardage } = payload;
+
   const yardageNum = Number(yardage);
   if (isNaN(yardageNum)) {
     throw new AppError(httpStatus.BAD_REQUEST, "Yardage must be a number");
   }
 
-  // Convert frontend date string to JS Date
   const parsedDate = new Date(dateString);
   if (isNaN(parsedDate.getTime())) {
     throw new AppError(httpStatus.BAD_REQUEST, "Invalid date format");
   }
+
   const photo = TRUCK_IMAGES[Math.floor(Math.random() * TRUCK_IMAGES.length)];
+
+  let scanTicket: string | undefined;
+  if (file) {
+    const uploadResult = await s3fileUploader.uploadToS3(file);
+    scanTicket = uploadResult.url;
+  }
 
   const truck = await Truck.create({
     ticket,
@@ -34,22 +42,12 @@ const createTruck = async (payload: ITruck, driverId: string) => {
     truckNo,
     yardage: yardageNum,
     photo,
-    driver: driverId
+    driver: driverId,
+    ticketphoto:scanTicket
+   
+   
   });
-
-
-  // const Notificationpayload = {
-  //   user: truck.driver, // ID of the user receiving the notification
-  //   type: NotificationType.SYSTEM, // Type of notification from your enum
-  //   title: "New Ticket Added!",       // Notification title
-  //   body: "A user just scanned a new ticket.", // Notification body
-  //   receiverIds: [truck.driver],
-
-  //   isRead: false, // Defaults to false, optional
-  // };
-  // await Notification.create(Notificationpayload);
 NotificationService.notifyAdminsTicketSubmitted(truck)
-
   return truck;
 };
 

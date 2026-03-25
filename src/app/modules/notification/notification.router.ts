@@ -44,6 +44,7 @@ router.delete(
   NotificationController.deleteNotificationController,
 );
 
+router.delete('/delete-all',checkAuth(...Object.values(Role)),NotificationController.deleteAllNotification)
 // ------------------------------------
 // ADMIN ROUTES
 // ------------------------------------

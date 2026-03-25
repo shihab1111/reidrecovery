@@ -5,6 +5,7 @@ interface ITruck {
   date: Date;
   truckNo: string;
   photo?: string;
+  ticketphoto:string;
   yardage: number;
   driver: Types.ObjectId;
   driverName?: string; // virtual field for populated driver name
@@ -19,6 +20,7 @@ const TruckSchema: Schema<ITruck> = new Schema(
     truckNo: { type: String, required: true },
     yardage: { type: Number, required: true },
      photo: { type: String },
+     ticketphoto:{type:String},
      driver: { type: mongoose.Schema.Types.ObjectId,ref: "User", required: true},
      driverName: { type: String }, 
   },
