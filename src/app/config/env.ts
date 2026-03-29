@@ -32,6 +32,9 @@ interface EnvConfig {
   JWT_ACCESS_EXPIRES: string;
   JWT_REFRESH_SECRET: string;
   JWT_REFRESH_EXPIRES: string;
+  SENDGRID_API_KEY: string;
+SENDGRID_TEMPLATE_ID: string;
+EMAIL_FROM: string;
 
   EXPRESS_SESSION_SECRET: string;
 
@@ -78,6 +81,9 @@ const loadEnvVariables = (): EnvConfig => {
     "REDIS_HOST",
     "REDIS_PORT",
     "REDIS_USERNAME",
+    "SENDGRID_API_KEY",
+"SENDGRID_TEMPLATE_ID",
+"EMAIL_FROM",
     "REDIS_PASSWORD",
     "SMTP_USER",
     "SMTP_PASS",
@@ -120,6 +126,9 @@ const loadEnvVariables = (): EnvConfig => {
     JWT_REFRESH_EXPIRES: process.env.JWT_REFRESH_EXPIRES as string,
 
     EXPRESS_SESSION_SECRET: process.env.EXPRESS_SESSION_SECRET as string,
+    SENDGRID_API_KEY: process.env.SENDGRID_API_KEY as string,
+SENDGRID_TEMPLATE_ID: process.env.SENDGRID_TEMPLATE_ID as string,
+EMAIL_FROM: process.env.EMAIL_FROM as string,
 
     cloudinary: {
       api_secret: process.env.CLOUDINARY_API_SECRET,

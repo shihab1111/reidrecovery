@@ -6,10 +6,11 @@ import bcrypt from "bcrypt";
 import { envVars } from "../../config/env";
 import { fileUploader } from "../../helpers/fileUpload";
 import { generateOtp, verifytheOtp } from "../../utils/otp.util";
-import { sendOtpEmail } from "../../utils/email.util";
+
 import { redisClient } from "../../config/redis.config";
 import { Truck } from "../Truck/truck.model";
 import { s3fileUploader } from "../../helpers/s3Uploader";
+import { sendOTPEmail } from "../../utils/email.util";
 
 const OTP_EXPIRE = 3 * 60;
 
@@ -48,7 +49,7 @@ const forgotPassword = async (email: string) => {
 
     const otp = generateOtp(5);
     await redisClient.setex(`otp:email:${email}`, OTP_EXPIRE, otp);
-    await sendOtpEmail({ to: email, otp });
+    await sendOTPEmail(email, otp );
 
     return otp;
 };
