@@ -25,14 +25,14 @@ const startServer = async () => {
   try {
     await connectRedis();
     await mongoose.connect(envVars.DB_URL);
-    console.log("Connected to Database");
+    ;
 
     server.listen(envVars.PORT, () => {
-      console.log(`Server is listening on port ${envVars.PORT}`);
+      ;
     });
 
   } catch (error) {
-    console.log(error);
+    ;
   }
 };
 

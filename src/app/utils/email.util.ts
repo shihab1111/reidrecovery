@@ -26,8 +26,8 @@
 
 //   // Send email asynchronously so it doesn't block login
 //   transporter.sendMail(mailOptions, (err: Error | null, info: nodemailer.SentMessageInfo) => {
-//     if (err) console.error("OTP email error:", err);
-//     else console.log("OTP email sent:", info.response);
+//     if (err) 
+//     else ;
 //   });
 
 //   // Return immediately
@@ -57,12 +57,9 @@ export const sendOTPEmail = async (
 
   try {
     await sgMail.send(msg);
-    console.log("✅ OTP email sent");
+    ;
   } catch (error: any) {
-    console.error(
-      "❌ SendGrid error:",
-      error.response?.body || error.message
-    );
+  
     throw new Error("Email sending failed");
   }
 };

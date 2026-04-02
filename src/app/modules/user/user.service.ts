@@ -115,11 +115,25 @@ const updateUser = async (id: string, payload: Partial<IUser>, file?: Express.Mu
    
 
     if (file) {
-           const uploadResult = await s3fileUploader.uploadToS3(file);
-           console.log("S3 Upload Result:", uploadResult);
-           payload.picture = uploadResult.url; // store S3 URL
-           
+        // Get the current user to access old picture
+        const currentUser = await User.findById(id);
+        
+        // Delete old picture from S3 if it exists
+        if (currentUser?.picture) {
+            try {
+                await s3fileUploader.deleteFromS3ByUrl(currentUser.picture);
+            } catch (error) {
+                
+                // Continue with update even if S3 deletion fails
+            }
+        }
+        
+        // Upload new picture to S3
+        const uploadResult = await s3fileUploader.uploadToS3(file);
+        ;
+        payload.picture = uploadResult.url; // store S3 URL
     }
+    
    if (payload.password && payload.password.trim() !== '') {
         payload.password = await bcrypt.hash(payload.password, Number(envVars.BCRYPT_SALT_ROUND));
     } else {
@@ -228,11 +242,23 @@ const getUserById = async (id: string) => {
 };
 
 const deleteUser = async (id: string) => {
-    const user = await User.findByIdAndUpdate(id, { isDeleted: true }, { new: true });
+    const user = await User.findById(id);
     if (!user) {
         throw new AppError(httpStatus.NOT_FOUND, 'User not found');
     }
-    return user;
+    
+    // Delete user's picture from S3 if it exists
+    if (user.picture) {
+        try {
+            await s3fileUploader.deleteFromS3ByUrl(user.picture);
+        } catch (error) {
+            
+            // Continue with user deletion even if S3 deletion fails
+        }
+    }
+    
+    const deletedUser = await User.findByIdAndUpdate(id, { isDeleted: true }, { new: true });
+    return deletedUser;
 };
 
 const blockUser = async (id: string) => {

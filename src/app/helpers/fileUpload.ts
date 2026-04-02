@@ -39,7 +39,7 @@ const uploadToCloudinary = async (file: Express.Multer.File) => {
     });
     return uploadResult;
   } catch (error) {
-    console.error("Cloudinary upload error:", error);
+    
     throw error;
   }
 };
@@ -51,7 +51,7 @@ const deleteFromCloudinary = async (publicId: string) => {
     const result = await cloudinary.uploader.destroy(publicId);
     return result; // returns { result: "ok" } if deleted successfully
   } catch (error) {
-    console.error("Cloudinary delete error:", error);
+    
     throw error;
   }
 };
@@ -69,7 +69,7 @@ const uploadMultipleToCloudinary = async (files: Express.Multer.File[]) => {
     const uploadResults = await Promise.all(uploadPromises);
     return uploadResults.map((result) => result.secure_url);
   } catch (error) {
-    console.error("Cloudinary multiple upload error:", error);
+    
     throw error;
   }
 };

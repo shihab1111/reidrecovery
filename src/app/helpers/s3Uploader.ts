@@ -20,7 +20,9 @@ const s3 = new S3Client({
 
 // Upload a single file
 const uploadToS3 = async (file: Express.Multer.File) => {
-  const key = `trucks/${randomUUID()}-${file.originalname}`;
+  // Sanitize filename - replace spaces with hyphens
+  const sanitizedFilename = file.originalname.replace(/\s+/g, '-');
+  const key = `trucks/${randomUUID()}-${sanitizedFilename}`;
 
   await s3.send(
     new PutObjectCommand({
@@ -53,10 +55,51 @@ const deleteFromS3 = async (key: string) => {
   return { message: "File deleted successfully" };
 };
 
+// Extract S3 key from URL
+const extractKeyFromUrl = (url: string): string | null => {
+  if (!url) return null;
+  try {
+    // URL format: https://{bucket}.s3.{region}.amazonaws.com/{key}
+    const urlObj = new URL(url);
+    let pathname = urlObj.pathname;
+    
+    // Remove leading slash
+    if (pathname.startsWith('/')) {
+      pathname = pathname.substring(1);
+    }
+    
+    // Decode URL-encoded characters (spaces become %20, etc.)
+    const decodedPathname = decodeURIComponent(pathname);
+    
+    ;
+    ;
+    
+    return decodedPathname;
+  } catch (error) {
+    
+    return null;
+  }
+};
+
+// Delete file from S3 using URL
+const deleteFromS3ByUrl = async (url: string) => {
+  if (!url) return null;
+  
+  ;
+  const key = extractKeyFromUrl(url);
+  ;
+  
+  if (!key) return null;
+  
+  return await deleteFromS3(key);
+};
+
 // ------------------ Export ------------------
 export const s3fileUploader = {
   upload,                // multer middleware
   uploadToS3,
   uploadMultipleToS3,
   deleteFromS3,
+  extractKeyFromUrl,
+  deleteFromS3ByUrl,
 };

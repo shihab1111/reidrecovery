@@ -19,6 +19,6 @@ router.get("/", checkAuth(Role.DRIVER), TruckController.getUserAllTrucks);
 router.get("/admin/all-trucks", checkAuth(Role.ADMIN), TruckController.getadminAllTrucks);
 router.patch("/update/:id", checkAuth(Role.ADMIN), TruckController.updateTruck);
 router.get("/:id", checkAuth(Role.ADMIN), TruckController.getTruck);
-router.delete("/:id", checkAuth(Role.ADMIN), TruckController.deleteTruck);
+router.delete("/delete:id", checkAuth(Role.ADMIN), TruckController.deleteTruck);
 
 export const TruckRoutes = router;

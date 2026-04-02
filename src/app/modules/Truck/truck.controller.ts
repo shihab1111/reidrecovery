@@ -13,7 +13,7 @@ import { NotificationService } from "../notification/notification.service";
 
 const createTruck = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
   const userId = (req.user as any)?.id;
-  console.log("Creating truck for user:", userId);
+  ;
 
   let payload = {};
   if (req.body.data) {

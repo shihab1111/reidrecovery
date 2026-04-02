@@ -8,6 +8,7 @@ import { Notification } from "../notification/notification.model";
 import mongoose from "mongoose";
 import { NotificationService } from "../notification/notification.service";
 import { s3fileUploader } from "../../helpers/s3Uploader";
+import { User } from "../user/user.model";
 
 const TRUCK_IMAGES = [
   "https://nicole-reid-bucket.s3.us-east-1.amazonaws.com/trucks/ReidRecovery1.png",
@@ -36,6 +37,9 @@ const createTruck = async (payload: ITruck, driverId: string, file?: Express.Mul
     scanTicket = uploadResult.url;
   }
 
+  const driver = await User.findById(driverId).select("name");
+  const driverName = driver?.name || "Unknown";
+
   const truck = await Truck.create({
     ticket,
     date: dateString,
@@ -43,15 +47,16 @@ const createTruck = async (payload: ITruck, driverId: string, file?: Express.Mul
     yardage: yardageNum,
     photo,
     driver: driverId,
-    ticketphoto:scanTicket
-   
-   
+    ticketphoto: scanTicket,
+    driverName: driverName,
   });
-NotificationService.notifyAdminsTicketSubmitted(truck)
+
+  NotificationService.notifyAdminsTicketSubmitted(truck);
   return truck;
 };
 
 const updateTruck = async (id: string, payload: Partial<ITruck>) => {
+  
   const updatedTruck = await Truck.findByIdAndUpdate(id, payload, { new: true });
 
   if (!updatedTruck) {
@@ -283,13 +288,27 @@ const getUserAllTrucks = async (filters: { ticket?: string; date?: string },user
   };
 };
 const deleteTruck = async (id: string) => {
-  const truck = await Truck.findByIdAndDelete(id);
+  const truck = await Truck.findById(id);
 
   if (!truck) {
     throw new AppError(httpStatus.NOT_FOUND, "Truck not found");
   }
 
-  return truck;
+ 
+
+  if (truck.ticketphoto) {
+    ;
+    try {
+      const res=await s3fileUploader.deleteFromS3ByUrl(truck.ticketphoto);
+      ;
+    } catch (error) {
+      
+      // Continue with deletion even if S3 deletion fails
+    }
+  }
+
+  const deletedTruck = await Truck.findByIdAndDelete(id);
+  return deletedTruck;
 };
 const getDriverYardageStats = async (driverId: string) => {
   const now = new Date();

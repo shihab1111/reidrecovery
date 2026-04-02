@@ -32,7 +32,7 @@ export const sendPushNotification = async (
   data: Record<string, any> = {},
 ): Promise<PushResult> => {
   if (!tokens || tokens.length === 0) {
-    console.log("No tokens provided. Skipping notification.");
+    ;
     return {
       successCount: 0,
       failureCount: 0,
@@ -48,7 +48,7 @@ export const sendPushNotification = async (
   );
 
   if (uniqueTokens.length === 0) {
-    console.log("All tokens were invalid/empty. Skipping notification.");
+    ;
     return {
       successCount: 0,
       failureCount: 0,
@@ -71,7 +71,7 @@ export const sendPushNotification = async (
     // ✅ Firebase multicast send
     const response = await fcmMessaging().sendEachForMulticast(message);
 
-    console.log(response);
+    ;
 
     const invalidTokens: string[] = [];
     const failedTokens: string[] = [];
@@ -92,23 +92,13 @@ export const sendPushNotification = async (
             invalidTokens.push(token);
           }
 
-          console.log("FCM failed token:", {
-            token,
-            code,
-            message: resp?.error?.message,
-          });
+          
         }
       });
 
-      console.log("FCM summary:", {
-        successCount: response.successCount,
-        failureCount: response.failureCount,
-        invalidTokensCount: invalidTokens.length,
-      });
+     
     } else {
-      console.log("All notifications were sent successfully!", {
-        successCount: response.successCount,
-      });
+     
     }
 
     return {
@@ -119,10 +109,7 @@ export const sendPushNotification = async (
       response,
     };
   } catch (error: any) {
-    console.error("Error sending push notification:", {
-      message: error?.message,
-      stack: error?.stack,
-    });
+   
 
     throw new AppError(
       httpStatus.INTERNAL_SERVER_ERROR,

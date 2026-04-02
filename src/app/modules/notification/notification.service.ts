@@ -16,7 +16,7 @@ const emitNotification = (userIds: (string | Types.ObjectId)[], payload: any,) =
     const io = getIo();
     userIds.forEach((id) => io.to(NOTI_ROOM(String(id))).emit("notification", payload));
   } catch (error) {
-    console.error("Error emitting notification:", error);
+    
   }
 };
 
@@ -70,8 +70,8 @@ const notifyAdminsTicketSubmitted = async (ticket: any) => {
   const adminIds = admins.map((a) => a._id as Types.ObjectId);
   if (!adminIds.length) return;
 
-  const title = "New Ticket Submitted";
-  const body = `Ticket ${ticket.ticket} submitted (${ticket.yardage} yd)`;
+  const title = `${ticket.driverName} submitted a new ticket`; // You can customize this title as needed}";
+  const body = `Truck ${ticket.truckNo} - Ticket ${ticket.ticket} submitted (${ticket.yardage} yd)`;
   const data: INotificationData = { ticketId: String(ticket._id), deepLink: `/tickets/${ticket._id}` };
 
   await createInApp(adminIds, NotificationType.TICKET, title, body, data);
@@ -81,12 +81,12 @@ const notifyAdminsTicketSubmitted = async (ticket: any) => {
 
 // 2️⃣ Admin edits ticket -> notify driver
 const notifyDriverTicketUpdated = async (ticket: any) => {
-  console.log("Notifying admins about new ticket submission:", ticket);
+  ;
   const driverId = ticket.driver;
   const userIds = [new Types.ObjectId(driverId)];
 
   const title = "Ticket Updated";
-  const body = `Your Ticket ${ticket.ticket} was updated by admin.`;
+  const body = `Truck ${ticket.truckNo} - Ticket ${ticket.ticket} was updated by admin.`;
   const data: INotificationData = { ticketId: String(ticket._id), deepLink: `/tickets/${ticket._id}` };
 
   await createInApp(userIds, NotificationType.TICKET, title, body, data);

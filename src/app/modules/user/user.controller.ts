@@ -129,7 +129,7 @@ const deleteUser = catchAsync(async (req: Request, res: Response, next: NextFunc
 const updateUser = catchAsync(async (req: Request, res: Response) => {
 
   const id = (req.user as any)?.id;
-  console.log("User ID from token:", id);
+  ;
   let payload = {};
 
   // 1️⃣ Parse JSON data if exists
@@ -185,7 +185,7 @@ const updateUserById = catchAsync(async (req: Request, res: Response) => {
 
 const deleteMyAccount = catchAsync(async (req: Request, res: Response) => {
   const id = (req.user as any)?.id;
-  console.log("User ID from token: show this meassage", id);
+  ;
 
   const result = await UserServices.deleteMyAccount(id);
 

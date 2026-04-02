@@ -266,7 +266,7 @@ const exportDriverTicketReport = async (req: Request, res: Response) => {
     await workbook.xlsx.write(res);
     res.end();
   } catch (error) {
-    console.error(error);
+    
     res.status(500).json({
       success: false,
       message: "Failed to export driver tickets Excel",
@@ -350,7 +350,7 @@ const exportDriverComparisonReport = async (req: Request, res: Response) => {
     await workbook.xlsx.write(res);
     res.end();
   } catch (error) {
-    console.error(error);
+    
     res.status(500).json({
       success: false,
       message: "Failed to export driver comparison Excel",
@@ -458,7 +458,7 @@ const exportSpecificDriverData = async (req: Request, res: Response) => {
     await workbook.xlsx.write(res);
     res.end();
   } catch (error: any) {
-    console.error(error);
+    
     res.status(error.message === "Driver not found" ? 404 : 500).json({
       success: false,
       message: error.message || "Failed to export specific driver report",
@@ -529,7 +529,7 @@ const exportUnifiedReport = async (req: Request, res: Response) => {
     await workbook.xlsx.write(res);
     res.end();
   } catch (error) {
-    console.error(error);
+    
     res.status(500).json({
       success: false,
       message: "Failed to export unified report",

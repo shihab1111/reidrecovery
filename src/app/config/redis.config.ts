@@ -10,11 +10,11 @@ export const redisClient = new Redis({
 });
 
 redisClient.on("ready", () => {
-  console.log("Redis connected");
+  ;
 });
 
 redisClient.on("error", (err) => {
-  console.error("Redis error:", err);
+  
 });
 
 /**
