@@ -14,7 +14,7 @@ redisClient.on("ready", () => {
 });
 
 redisClient.on("error", (err) => {
-  
+
 });
 
 /**

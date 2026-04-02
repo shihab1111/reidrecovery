@@ -23,16 +23,28 @@ initSockets(io);
 
 const startServer = async () => {
   try {
+    console.log("Connecting to Redis...");
     await connectRedis();
-    await mongoose.connect(envVars.DB_URL);
-    ;
+    console.log("Redis connected.");
 
-    server.listen(envVars.PORT, () => {
-      ;
+    console.log("Connecting to MongoDB...");
+    await mongoose.connect(envVars.DB_URL);
+    console.log("MongoDB connected.");
+
+    const serverInstance = server.listen(envVars.PORT, () => {
+      console.log(`Server is running on port ${envVars.PORT}`);
+    });
+
+    serverInstance.on("error", (error: any) => {
+      if (error.code === "EADDRINUSE") {
+        console.error(`Port ${envVars.PORT} is already in use.`);
+      } else {
+        console.error("Server error:", error);
+      }
     });
 
   } catch (error) {
-    ;
+    console.error("Failed to start server:", error);
   }
 };
 

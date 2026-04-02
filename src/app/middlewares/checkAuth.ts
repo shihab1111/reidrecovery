@@ -67,7 +67,7 @@ export const checkAuth =
 
       // 7️⃣ Attach full user data to req.user
       req.user = {
-        id: user._id,
+        id: (user._id as any).toString(),
         email: user.email || "",
         role: user.role,
         firstName: user.name || "",
