@@ -47,13 +47,17 @@ const getServiceById = catchAsync(async (req: Request, res: Response, next: Next
 });
 
 const getAllServices = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
-  const services = await ServicesService.getAllServices();
+  const page = req.query.page ? Number(req.query.page) : 1;
+  const limit = req.query.limit ? Number(req.query.limit) : 10;
+
+  const result = await ServicesService.getAllServices(page, limit);
 
   sendResponse(res, {
     success: true,
     statusCode: httpStatus.OK,
     message: "All services retrieved successfully",
-    data: services,
+    data: result.data,
+    meta: result.meta,
   });
 });
 

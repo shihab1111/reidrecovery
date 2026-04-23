@@ -74,9 +74,13 @@ const notifyAdminsTicketSubmitted = async (ticket: any) => {
   const body = `Truck ${ticket.truckNo} - Ticket ${ticket.ticket} submitted (${ticket.yardage} yd)`;
   const data: INotificationData = { ticketId: String(ticket._id), deepLink: `/tickets/${ticket._id}` };
 
-  await createInApp(adminIds, NotificationType.TICKET, title, body, data);
+  const notifications = await createInApp(adminIds, NotificationType.TICKET, title, body, data);
   await pushToUserIds(adminIds, title, body, data);
-  emitNotification(adminIds, { type: NotificationType.TICKET, title, body, data });
+
+  // Emit each saved notification to its respective user room
+  notifications.forEach((notif) => {
+    emitNotification([notif.user], notif);
+  });
 };
 
 // 2️⃣ Admin edits ticket -> notify driver
@@ -89,9 +93,12 @@ const notifyDriverTicketUpdated = async (ticket: any) => {
   const body = `Truck ${ticket.truckNo} - Ticket ${ticket.ticket} was updated by admin.`;
   const data: INotificationData = { ticketId: String(ticket._id), deepLink: `/tickets/${ticket._id}` };
 
-  await createInApp(userIds, NotificationType.TICKET, title, body, data);
+  const notifications = await createInApp(userIds, NotificationType.TICKET, title, body, data);
   await pushToUserIds(userIds, title, body, data);
-  emitNotification(userIds, { type: NotificationType.TICKET, title, body, data });
+
+  notifications.forEach((notif) => {
+    emitNotification([notif.user], notif);
+  });
 };
 
 // 3️⃣ Sync failed -> notify driver
@@ -100,9 +107,12 @@ const notifyDriverSyncFailed = async (driverId: string) => {
   const title = "Sync Failed";
   const body = "Some tickets failed to sync. Please check your connection.";
 
-  await createInApp(userIds, NotificationType.SYSTEM, title, body);
+  const notifications = await createInApp(userIds, NotificationType.SYSTEM, title, body);
   await pushToUserIds(userIds, title, body);
-  emitNotification(userIds, { type: NotificationType.SYSTEM, title, body });
+
+  notifications.forEach((notif) => {
+    emitNotification([notif.user], notif);
+  });
 };
 
 // 4️⃣ Daily summary -> notify driver
@@ -115,9 +125,12 @@ const notifyDriverDailySummary = async (
   const title = "Daily Summary";
   const body = `You scanned ${totalTickets} tickets. Total: ${totalYardage} yd`;
 
-  await createInApp(userIds, NotificationType.SUMMARY, title, body);
+  const notifications = await createInApp(userIds, NotificationType.SUMMARY, title, body);
   await pushToUserIds(userIds, title, body);
-  emitNotification(userIds, { type: NotificationType.SUMMARY, title, body });
+
+  notifications.forEach((notif) => {
+    emitNotification([notif.user], notif);
+  });
 };
 
 // ------------------------------

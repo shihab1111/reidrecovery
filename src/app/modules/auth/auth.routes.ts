@@ -20,21 +20,21 @@ router.get(
   }),
   AuthControllers.googleCallback,
 );
-router.get(
-  "/apple",
-  AuthControllers.appleStart, 
-);
+// router.get(
+//   "/apple",
+//   AuthControllers.appleStart, 
+// );
 
-// Apple OAuth callback
-router.post(
-  "/apple/callback",
-  passport.authenticate("apple", {
-    session: false,
-    failureRedirect: `${envVars.FRONTEND_URL}/login?error=apple_auth_failed`,
-  }),
-  AuthControllers.appleCallback,
-);
+// // Apple OAuth callback
+// router.post(
+//   "/apple/callback",
+//   passport.authenticate("apple", {
+//     session: false,
+//     failureRedirect: `${envVars.FRONTEND_URL}/login?error=apple_auth_failed`,
+//   }),
+//   AuthControllers.appleCallback,
+// );
 
-
+router.post("/login/apple", AuthControllers.appleLoginController);
 
 export const AuthRoutes = router;

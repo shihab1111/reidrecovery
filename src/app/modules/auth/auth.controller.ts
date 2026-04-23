@@ -5,8 +5,9 @@ import { createUserTokens } from "../../utils/userTokens";
 import { setAuthCookie } from "../../utils/setCookie";
 import { sendResponse } from "../../utils/sendResponse";
 import httpStatus, { StatusCodes } from "http-status-codes";
-import { AuthServices } from "./auth.service";
+import { appleLogin, AuthServices } from "./auth.service";
 import { User } from "../user/user.model";
+import { IsActive } from "../user/user.interface";
 import bcrypt from "bcrypt";
 import passport from "passport";
 import { envVars } from "../../config/env";
@@ -49,6 +50,16 @@ const credentialsLogin = catchAsync(
               info?.message || "Login failed",
             ),
           );
+
+        // ✅ Check if user is active
+        if (user.isActive !== IsActive.ACTIVE) {
+          return next(
+            new AppError(
+              StatusCodes.FORBIDDEN,
+              `Your account is ${user.isActive.toLowerCase()}. Please contact support.`,
+            ),
+          );
+        }
 
         const userTokens = await createUserTokens(user);
 
@@ -150,6 +161,14 @@ const googleCallback = catchAsync(async (req: Request, res: Response) => {
   if (!user?._id)
     throw new AppError(StatusCodes.FORBIDDEN, "Google login failed");
 
+  // ✅ Check if user is active
+  if (user.isActive !== IsActive.ACTIVE) {
+    throw new AppError(
+      StatusCodes.FORBIDDEN,
+      `Your account is ${user.isActive.toLowerCase()}. Please contact support.`,
+    );
+  }
+
   const userTokens = await createUserTokens(user);
   setAuthCookie(res, userTokens);
 
@@ -209,6 +228,14 @@ const appleCallback = catchAsync(async (req: Request, res: Response) => {
   if (!user?._id)
     throw new AppError(StatusCodes.FORBIDDEN, "Apple login failed");
 
+  // ✅ Check if user is active
+  if (user.isActive !== IsActive.ACTIVE) {
+    throw new AppError(
+      StatusCodes.FORBIDDEN,
+      `Your account is ${user.isActive.toLowerCase()}. Please contact support.`,
+    );
+  }
+
   // const { fcmToken, fcmTokens } = req.query; // app can send via query
   // const tokensToAdd = normalizeTokens(fcmTokens ?? fcmToken);
   // if (tokensToAdd.length > 0) {
@@ -246,12 +273,50 @@ const appleCallback = catchAsync(async (req: Request, res: Response) => {
   );
 });
 
+export const appleLoginController = async (req: Request, res: Response) => {
+  try {
+    const { identityToken, firstName, lastName, email } = req.body;
+    console.log("send from frontend", identityToken, firstName, lastName, email);
 
+    if (!identityToken) {
+      return sendResponse(res, {
+        statusCode: 400,
+        success: false,
+        message: "identityToken required",
+        data: null,
+      });
+    }
 
+    const result = await appleLogin(identityToken, firstName, lastName, email);
+
+    if (result.data?.accessToken && result.data?.refreshToken) {
+      setAuthCookie(res, {
+        accessToken: result.data.accessToken,
+        refreshToken: result.data.refreshToken,
+      });
+    }
+
+    console.log("Response sending to flutter", result);
+    sendResponse(res, {
+      statusCode: 200,
+      success: true,
+      message: result.message,
+      data: result.data,
+    });
+  } catch (err: any) {
+    sendResponse(res, {
+      statusCode: 500,
+      success: false,
+      message: err.message,
+      data: null,
+    });
+  }
+};
 export const AuthControllers = {
   credentialsLogin,
   logout,
   getMe,
+  appleLoginController,
   googleLogin,
   googleCallback,
   refreshToken,

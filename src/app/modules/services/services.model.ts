@@ -1,12 +1,6 @@
 import mongoose, { Schema, model, Types } from "mongoose";
+import { IService } from "./services.interface";
 
-interface IService {
-  subject: string;
-  message: string;
-  document?: string[]; // URL of the uploaded document (image or PDF)
-  createdAt?: Date;
-  updatedAt?: Date;
-}
 
 const ServiceSchema: Schema<IService> = new Schema(
   {
@@ -20,4 +14,3 @@ const ServiceSchema: Schema<IService> = new Schema(
 );
 
 export const Service = model<IService>("Service", ServiceSchema);
-export type { IService };
