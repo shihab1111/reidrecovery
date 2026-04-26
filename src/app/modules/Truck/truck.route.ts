@@ -11,6 +11,8 @@ const router = express.Router();
 
 router.post("/create", checkAuth(Role.DRIVER),s3fileUploader.upload.single('scanTicket'),TruckController.createTruck);
 
+router.post("/scan-ticket", checkAuth(Role.DRIVER), fileUploader.memoryUpload.single('ticketImage'), TruckController.scanTicket);
+
 router.get("/my-tickets", checkAuth(Role.DRIVER), TruckController.getMyTickets);
 
 router.get("/", checkAuth(Role.DRIVER), TruckController.getUserAllTrucks);

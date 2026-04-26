@@ -9,6 +9,7 @@ import mongoose from "mongoose";
 import { NotificationService } from "../notification/notification.service";
 import { s3fileUploader } from "../../helpers/s3Uploader";
 import { User } from "../user/user.model";
+import { getTicketData } from "../../utils/texttract";
 
 const TRUCK_IMAGES = [
   "https://nicole-reid-bucket.s3.us-east-1.amazonaws.com/trucks/ReidRecovery1.png",
@@ -84,7 +85,7 @@ const getTruck = async (id: string) => {
   page?: number;
   limit?: number;
 } = {}) => {
-  const { ticket, date, driverId, page = 1, limit = 10 } = filters;
+  const { ticket, date, driverId, page = 1, limit = 20 } = filters;
   const query: any = {};
 
   if (ticket && ticket.trim() !== "") {
@@ -403,6 +404,33 @@ const getTicketsByDriver = async (driverId: string) => {
   return tickets;
 };
 
+const scanTicket = async (file: Express.Multer.File) => {
+  if (!file?.buffer) {
+    throw new AppError(httpStatus.BAD_REQUEST, "Image file is required");
+  }
+
+  try {
+    const ticketData = await getTicketData(file.buffer);
+
+    if (!ticketData) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "Could not extract ticket data from image"
+      );
+    }
+
+    return {
+      success: true,
+      ticketInfo: ticketData,
+    };
+  } catch (error: any) {
+    throw new AppError(
+      httpStatus.INTERNAL_SERVER_ERROR,
+      error.message || "Error scanning ticket"
+    );
+  }
+};
+
 export const TruckService = {
   createTruck,
   updateTruck,
@@ -413,5 +441,6 @@ export const TruckService = {
   // createTruckFromImage,
   getTicketsByDriver,
   getadminAllTrucks,
-  getDriverYardageStats
+  getDriverYardageStats,
+  scanTicket
 };

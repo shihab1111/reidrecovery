@@ -27,7 +27,7 @@ router.post("/verify-otp", UserControllers.verifyOtp);
 // Step 3:Reset password
 router.post("/reset-password", UserControllers.resetPassword);
 
-router.get("/all-users", UserControllers.getAllUsers)
+router.get("/all-users",checkAuth(Role.ADMIN), UserControllers.getAllUsers)
 router.get('/:id', UserControllers.getUserById)
 
 router.delete('/delete',checkAuth(Role.DRIVER), UserControllers.deleteMyAccount)

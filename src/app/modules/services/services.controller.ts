@@ -48,7 +48,7 @@ const getServiceById = catchAsync(async (req: Request, res: Response, next: Next
 
 const getAllServices = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
   const page = req.query.page ? Number(req.query.page) : 1;
-  const limit = req.query.limit ? Number(req.query.limit) : 10;
+  const limit = req.query.limit ? Number(req.query.limit) : 20;
 
   const result = await ServicesService.getAllServices(page, limit);
 

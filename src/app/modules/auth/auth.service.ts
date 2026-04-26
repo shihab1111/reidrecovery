@@ -6,6 +6,34 @@ import { createNewAccessTokenWithRefreshToken, createUserTokens } from "../../ut
 import { AuthProviderType } from "../user/user.interface";
 import { User } from "../user/user.model";
 
+/**
+ * Link a provider to an existing user by email
+ * If user exists with same email but different provider, add the new provider
+ */
+const linkProviderToUser = async (
+  email: string,
+  provider: AuthProviderType,
+  providerID: string
+) => {
+  if (!email) return null;
+
+  const user = await User.findOne({ email });
+  if (!user) return null;
+
+  // Check if provider already exists
+  const hasProvider = user.auth_providers?.some(
+    (p: any) => p.provider === provider && p.providerID === providerID
+  );
+
+  if (!hasProvider) {
+    user.auth_providers = user.auth_providers ?? [];
+    user.auth_providers.push({ provider, providerID });
+    await user.save();
+  }
+
+  return user;
+};
+
 const getNewAccessToken = async (refreshToken: string) => {
     const newAccessToken = await createNewAccessTokenWithRefreshToken(refreshToken)
 
@@ -70,29 +98,23 @@ export const appleLogin = async (
     ? `${firstName || ""} ${lastName || ""}`.trim() 
     : null;
 
-  const finalName = firstName || lastName || "Apple User";
+  const finalName = nameFromToken || providedName || "Apple User";
 
   console.log("appleuser getting after decode", appleUser);
 
-  // 1. Try finding by appleId (auth_providers)
+  // 1. Try finding by appleId (auth_providers) 
   let user = await User.findOne({
     auth_providers: {
       $elemMatch: { provider: AuthProviderType.APPLE, providerID: appleId },
     },
   });
 
+  // 2. If not found by provider ID, try linking by email (same user scenario)
   if (!user && email) {
-    user = await User.findOne({ email });
-    if (user) {
-      user.auth_providers = user.auth_providers ?? [];
-      user.auth_providers.push({
-        provider: AuthProviderType.APPLE,
-        providerID: appleId,
-      });
-      await user.save();
-    }
+    user = await linkProviderToUser(email, AuthProviderType.APPLE, appleId);
   }
 
+  // 3. If still not found, create new user
   if (!user) {
     user = await User.create({
       email: email || `apple_${appleId}@placeholder.com`,
@@ -118,6 +140,12 @@ export const appleLogin = async (
     };
   }
 
+  // 4. Ensure user is verified (Apple verified the email)
+  if (!user.isVerified) {
+    await User.updateOne({ _id: user._id }, { isVerified: true });
+    user.isVerified = true;
+  }
+
   const tokens = createUserTokens(user.toObject());
   const { password: pwd, ...userWithoutPassword } = user.toObject();
 
@@ -136,5 +164,6 @@ export const appleLogin = async (
 export const AuthServices={
     getNewAccessToken,
     getMe,
-    appleLogin, 
+    appleLogin,
+    linkProviderToUser
 }

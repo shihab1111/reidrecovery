@@ -9,6 +9,7 @@ import { User } from "../user/user.model";
 import mongoose from "mongoose";
 import { get } from "http";
 import { NotificationService } from "../notification/notification.service";
+import { getTicketData } from "../../utils/texttract";
 
 
 const createTruck = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
@@ -152,6 +153,23 @@ const getDriverYardageStats = catchAsync(async (req: Request, res: Response, nex
   });
 });
 
+const scanTicket = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
+  const file = req.file;
+
+  if (!file) {
+    throw new AppError(httpStatus.BAD_REQUEST, "No image file provided");
+  }
+
+  const ticketData = await TruckService.scanTicket(file);
+
+  sendResponse(res, {
+    success: true,
+    statusCode: httpStatus.OK,
+    message: "Ticket scanned successfully",
+    data: ticketData,
+  });
+});
+
 export const TruckController = {
   createTruck,
   updateTruck,
@@ -161,5 +179,6 @@ export const TruckController = {
   // createTruckFromImage,
   getMyTickets,
   getadminAllTrucks,
-  getDriverYardageStats
+  getDriverYardageStats,
+  scanTicket
 };

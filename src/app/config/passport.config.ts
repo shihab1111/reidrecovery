@@ -55,14 +55,25 @@ passport.use(
     ) => {
       try {
         const email = profile.emails?.[0]?.value?.toLowerCase();
+        const googleId = profile.id;
+
         if (!email) return done(null, false, { message: "No email found from Google" });
 
-        let user = await User.findOne({ email });
+        // 1. Try finding by Google provider ID first
+        let user = await User.findOne({
+          "auth_providers.provider": AuthProviderType.GOOGLE,
+          "auth_providers.providerID": googleId,
+        });
+
+        // 2. If not found, try finding by email (same user with different provider)
+        if (!user) {
+          user = await User.findOne({ email });
+        }
 
         if (user && user.isDeleted) return done(null, false, { message: "User is deleted" });
 
         if (!user) {
-          // Create new user
+          // 3. Create new user with Google provider
           user = await User.create({
             email,
             name: profile.displayName,
@@ -70,13 +81,13 @@ passport.use(
             role: Role.DRIVER,
             isVerified: true,
             auth_providers: [
-              { provider: AuthProviderType.GOOGLE, providerID: profile.id },
+              { provider: AuthProviderType.GOOGLE, providerID: googleId },
             ],
           });
         } else {
-          // Add Google provider if missing
+          // 4. Add Google provider if missing (email-based linking)
           const hasGoogle = user.auth_providers?.some(
-            (p: any) => p.provider === AuthProviderType.GOOGLE
+            (p: any) => p.provider === AuthProviderType.GOOGLE && p.providerID === googleId
           );
           if (!hasGoogle) {
             await User.updateOne(
@@ -85,7 +96,7 @@ passport.use(
                 $addToSet: {
                   auth_providers: {
                     provider: AuthProviderType.GOOGLE,
-                    providerID: profile.id,
+                    providerID: googleId,
                   },
                 },
               }
